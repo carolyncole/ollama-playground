@@ -2,7 +2,7 @@
 
 module Bookshelf
   module Actions
-    module Book
+    module Books
       # `PATCH /books/:id` — ported from Rails' `BooksController#update` (no
       # model validations, so no failure branch — see {Create}).
       class Update < Bookshelf::Action

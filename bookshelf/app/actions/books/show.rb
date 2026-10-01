@@ -2,13 +2,13 @@
 
 module Bookshelf
   module Actions
-    module Book
-      # `GET /books/:id/edit` — ported from Rails' `BooksController#edit`.
-      class Edit < Bookshelf::Action
+    module Books
+      # `GET /books/:id` — ported from Rails' `BooksController#show`.
+      class Show < Bookshelf::Action
         include Deps["repos.book_repo"]
 
-        # Exposes the book being edited to the paired view
-        # ({Bookshelf::Views::Book::Edit}).
+        # Exposes the requested book, plus any flash notice, to the paired
+        # view ({Bookshelf::Views::Books::Show}).
         #
         # @param request [Hanami::Action::Request] `params[:id]` is the book's id
         # @param response [Hanami::Action::Response]
@@ -16,6 +16,7 @@ module Bookshelf
         # @raise [ROM::TupleCountMismatchError] if no book has that id
         def handle(request, response)
           response[:book] = book_repo.get(request.params[:id].to_i)
+          response[:notice] = request.flash[:notice]
         end
       end
     end

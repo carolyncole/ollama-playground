@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Bookshelf::Views::Book::Edit, :db do
+RSpec.describe Bookshelf::Views::Books::Edit, :db do
   subject(:rendered) { described_class.new.call(book: book).to_s }
 
   let(:book) { Bookshelf::Repos::BookRepo.new.create(title: "book 1", author: "author 1") }

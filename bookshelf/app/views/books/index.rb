@@ -2,7 +2,7 @@
 
 module Bookshelf
   module Views
-    module Book
+    module Books
       # Presenter for the books index page. Ported from Rails'
       # app/views/books/index.html.erb — `@books` becomes the `books`
       # exposure, flash `notice` becomes a plain exposure (nil until the

@@ -7,6 +7,8 @@ description: Guides converting a Ruby on Rails application (or any Rails-shaped 
 
 Patterns here are distilled from a real, completed migration — `pulibrary/orcid_princeton` (Rails 7/8, Devise, ActiveRecord, Postgres) ported PR-by-PR to `pulibrary/orcid_princeton_hanami` (Hanami 2.x, ROM/Sequel, Warden+OmniAuth, dry-operation) — not from Hanami's docs in the abstract. Every pattern below is what that team actually shipped, including the parts they got wrong on the first try and fixed in a follow-up PR. Lean on that: it tells you not just the target shape but the safe order to build it in.
 
+A second pass — actually porting a separate, much simpler Rails app's one CRUD resource (no auth, no validations, no JSON) through to a fully green test suite on Hanami 3 — confirmed the shape of all of this and surfaced a handful of framework mechanics the orcid PR history never had to show, because that app already had them configured from early on: action auto-render, session/flash setup, and serving static files without `hanami-assets`. Those are folded into `layer-mapping.md` §13-§15.
+
 Read `references/layer-mapping.md` before touching code for any specific layer (models, actions, auth, JSON, rake, deploy, service objects) — it has concrete before/after snippets for each. Read `references/sequencing-checklist.md` before planning the overall migration — it has the phase order that worked and the specific mistakes to skip past instead of repeating.
 
 ## The core mental shift
@@ -25,7 +27,9 @@ relation (schema)  →  repo (queries/commands)  →  struct (pure logic on attr
                               template (still ERB — this barely changes)
 ```
 
-One Rails `User < ApplicationRecord` becomes **four** Hanami files (relation + repo + struct + migration). One Rails `UsersController` with several actions becomes **one class per action** (`Actions::User::Show`, `Actions::User::ValidateTokens`, ...), not one big class with several methods. Don't try to preserve Rails' file:class ratio — expect more, smaller files.
+One Rails `User < ApplicationRecord` becomes **four** Hanami files (relation + repo + struct + migration). One Rails `UsersController` with several actions becomes **one class per action** (`Actions::Users::Show`, `Actions::Users::ValidateTokens`, ...), not one big class with several methods. Don't try to preserve Rails' file:class ratio — expect more, smaller files.
+
+**Keep the controller's plural directory name** — `app/actions/users/`, `app/views/users/`, `app/templates/users/`, not the singularized `user/`. Hanami doesn't care either way (routing and view auto-render just match whatever directory/key you pick), so a singular directory won't error — it'll just be needlessly inconsistent with the `UsersController`/`app/views/users/**` it came from, and with how every other Hanami example you'll find does it. If you've already generated into a singular directory, it's a clean `git mv` of three folders plus a one-line `module` rename per file to fix, no routing logic to untangle (§1, §3).
 
 ## Before starting: assess what you're porting
 
@@ -35,6 +39,8 @@ Ask (or infer from the repo) which of these apply, since they change the plan:
 - Does it use `rolify`/CanCan/Pundit for authorization? There's a much simpler direct pattern that replaces all three (§5).
 - Any endpoints serving both HTML and JSON (jbuilder)? There's a specific Tilt-based trick for this — don't rewrite the jbuilder templates (§6).
 - Rake tasks, Capistrano deploy — these port with far less change than the app layer itself; don't over-invest time here relative to the model/action/view work (§8, §11).
+- Does the Rails model have any validations, or does a controller action do anything beyond "fetch params, call the model, redirect"? If not — a plain CRUD resource with an unvalidated model — skip the dry-operation/Success-Failure layer (§12) for it entirely. A repo call directly in the action is the honest port of "nothing can fail here"; don't add failure-handling machinery the Rails source doesn't have.
+- How much of `hanami new`'s scaffold do you actually need right now? `--skip-view`/`--skip-assets`/`--skip-mailer` are fine for a models-only slice, but adding `hanami-view` back in later means hand-creating the base files `hanami new` would otherwise have generated — see §13.
 
 ## Migration order (short version — see the checklist file for the full rationale)
 
@@ -55,16 +61,18 @@ Don't try to make every layer perfect on the first PR for a given feature. The s
 | Rails | Hanami | Detail |
 |---|---|---|
 | `app/models/foo.rb` (ActiveRecord) | `app/relations/foos.rb` + `app/repos/foo_repo.rb` + `app/structs/foo.rb` | §2 |
-| `app/controllers/foos_controller.rb` | `app/actions/foo/<verb>.rb`, one class per action | §3 |
+| `app/controllers/foos_controller.rb` | `app/actions/foos/<verb>.rb` — **plural**, same as the controller — one class per action | §3 |
 | Devise / `omniauth-cas` | Warden + OmniAuth wired directly in `config/app.rb`, no Devise | §4 |
 | `rolify` / CanCan / Pundit | two relations (`roles`, `join_table`) + a struct boolean + a `before` hook | §5 |
 | `*.json.jbuilder` | same jbuilder templates, registered with Tilt for the `:json` format | §6 |
-| `app/views/**/*.html.erb` + helpers | `app/templates/**/*.html.erb` (same ERB) + `app/views/**/*.rb` presenter with `expose` | §7 |
+| `app/views/foos/**/*.html.erb` + helpers | `app/templates/foos/**/*.html.erb` (same ERB) + `app/views/foos/**/*.rb` presenter with `expose` — same plural `foos/` as the action | §7 |
 | `lib/tasks/*.rake` | same path, same namespaces; bodies call repos/operations instead of AR | §8 |
 | `spec/models`, `spec/controllers` | `spec/structs`, `spec/repos`, `spec/operations`, `spec/actions`, `spec/views` | §9 |
 | `app/services/*.rb` | `app/operations/*.rb` if it can fail (Success/Failure), `app/service/*.rb` (singular) if it can't | §10, §12 |
 | Capistrano | same `Capfile`/`config/deploy*.rb`, only asset-compile command + deploy hooks change | §11 |
 | `db/migrate/*.rb` (`ActiveRecord::Migration`) | `config/db/migrate/*.rb` (`ROM::SQL.migration do ... end`) | §2 |
+| `config.session_store`/`secret_key_base` | `config.actions.sessions = :cookie, {secret: ...}` in `config/app.rb` — not on by default, even in a full `hanami new` | §15 |
+| `app/assets/**`, Propshaft/importmap | if you haven't brought in `hanami-assets`, a plain `Rack::Static` mount in `config/app.rb` serving `public/` | §14 |
 
 Section numbers above refer to `references/layer-mapping.md`.
 
@@ -73,3 +81,7 @@ Section numbers above refer to `references/layer-mapping.md`.
 Rails gives you free transactional test isolation. Hanami/ROM does not — wire `database_cleaner-sequel` yourself (`spec/support/db/cleaning.rb` in the reference migration) or every `:db`-tagged spec will leak state into the next one. Do this when you set up the Hanami app's spec suite, not after you've already written fifty specs that pass in isolation but fail in combination.
 
 If the Rails app has an existing RSpec system-test suite (Capybara), the fastest path is: copy those spec files into the Hanami app's `spec/system/` almost unchanged, mark every example `pending` with a note on what Hanami layer is missing, then un-pend each one as you build that layer. This gives you a literal checklist of "is the port done yet" instead of having to reconstruct test coverage from scratch.
+
+An action needs no HTTP server or router to test — `SomeAction.new.call(params_hash)` runs it directly and returns a real `Hanami::Action::Response`, including working session/flash access. Route params and form params are both plain string keys in that hash (`{"id" => "3", "book" => {"title" => "x"}}`), same as a real request — there's no Rails-style automatic type casting unless you declare a `params do ... end` schema, so coerce by hand (`request.params[:id].to_i`) if you don't.
+
+Watch what `hanami generate action` leaves behind: it auto-creates a matching `spec/actions/.../*_spec.rb` stubbed with empty params (`let(:params) { Hash[] }`) and a bare `it "works"`. For a `create`/`update`-style action this isn't just a no-op to delete — calling it with no params can succeed anyway (e.g. inserting an all-nil row) and, because the generated spec isn't tagged `:db`, that row survives past the example and pollutes every later spec's `repo.all`. Replace these stubs with real params and a `:db` tag before trusting a green run.

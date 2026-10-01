@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Bookshelf::Actions::Book::Index, :db do
+RSpec.describe Bookshelf::Actions::Books::Index, :db do
   let(:repo) { Bookshelf::Repos::BookRepo.new }
   let(:params) { {} }
 

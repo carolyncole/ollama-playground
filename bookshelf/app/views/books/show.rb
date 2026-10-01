@@ -2,7 +2,7 @@
 
 module Bookshelf
   module Views
-    module Book
+    module Books
       # Presenter for the book show page. Ported from Rails'
       # app/views/books/show.html.erb.
       class Show < Bookshelf::View

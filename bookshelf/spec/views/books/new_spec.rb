@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Bookshelf::Views::Book::New do
+RSpec.describe Bookshelf::Views::Books::New do
   subject(:rendered) { described_class.new.call.to_s }
 
   it "shows a blank form that posts to /books" do

@@ -2,7 +2,7 @@
 
 module Bookshelf
   module Actions
-    module Book
+    module Books
       # `POST /books` — ported from Rails' `BooksController#create`. The
       # Rails `Book` model has no validations, so (unlike a typical Rails
       # scaffold) there's no failure branch to handle — `book_repo.create`

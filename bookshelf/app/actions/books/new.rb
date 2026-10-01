@@ -2,9 +2,9 @@
 
 module Bookshelf
   module Actions
-    module Book
+    module Books
       # `GET /books/new` — ported from Rails' `BooksController#new`. No
-      # exposure needed — the paired view ({Bookshelf::Views::Book::New})
+      # exposure needed — the paired view ({Bookshelf::Views::Books::New})
       # provides its own blank book.
       class New < Bookshelf::Action
         # No-op — the paired view supplies its own blank book.

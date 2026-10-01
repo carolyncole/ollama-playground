@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Bookshelf::Views::Book::Index, :db do
+RSpec.describe Bookshelf::Views::Books::Index, :db do
   subject(:rendered) { described_class.new.call(books: repo.all, notice: notice).to_s }
 
   let(:repo) { Bookshelf::Repos::BookRepo.new }

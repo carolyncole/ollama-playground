@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Bookshelf::Actions::Book::Create, :db do
+RSpec.describe Bookshelf::Actions::Books::Create, :db do
   let(:params) { {"book" => {"title" => "awesome book", "author" => "Jane Doe"}} }
 
   it "creates the book and redirects to its show page" do

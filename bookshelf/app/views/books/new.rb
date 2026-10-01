@@ -3,7 +3,7 @@
 module Bookshelf
   module Views
     # View classes for the `Book` resource, one per action.
-    module Book
+    module Books
       # Presenter for the new-book form page. Ported from Rails'
       # app/views/books/new.html.erb (`@book = Book.new`).
       #

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Bookshelf::Actions::Book::New do
+RSpec.describe Bookshelf::Actions::Books::New do
   let(:params) { {} }
 
   it "renders a blank form that posts to /books" do

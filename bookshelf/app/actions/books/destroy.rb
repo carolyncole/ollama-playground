@@ -2,7 +2,7 @@
 
 module Bookshelf
   module Actions
-    module Book
+    module Books
       # `DELETE /books/:id` — ported from Rails' `BooksController#destroy`.
       class Destroy < Bookshelf::Action
         include Deps["repos.book_repo"]

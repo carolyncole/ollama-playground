@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Bookshelf::Actions::Book::Destroy, :db do
+RSpec.describe Bookshelf::Actions::Books::Destroy, :db do
   let(:repo) { Bookshelf::Repos::BookRepo.new }
   let(:book) { repo.create(title: "book 1", author: "author 1") }
   let(:params) { {"id" => book.id.to_s} }

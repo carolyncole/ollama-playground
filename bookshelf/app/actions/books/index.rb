@@ -4,13 +4,13 @@ module Bookshelf
   # HTTP actions, one per Rails controller action.
   module Actions
     # Actions for the `Book` resource.
-    module Book
+    module Books
       # `GET /books` and `GET /` — ported from Rails' `BooksController#index`.
       class Index < Bookshelf::Action
         include Deps["repos.book_repo"]
 
         # Exposes every book, plus any flash notice, to the paired view
-        # ({Bookshelf::Views::Book::Index}).
+        # ({Bookshelf::Views::Books::Index}).
         #
         # @param request [Hanami::Action::Request]
         # @param response [Hanami::Action::Response]

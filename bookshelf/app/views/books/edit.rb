@@ -2,7 +2,7 @@
 
 module Bookshelf
   module Views
-    module Book
+    module Books
       # Presenter for the edit-book form page. Ported from Rails'
       # app/views/books/edit.html.erb.
       class Edit < Bookshelf::View
