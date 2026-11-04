@@ -26,6 +26,12 @@ Ported from `../repecwp` (Rails) as a models-only slice: `config/db/migrate/`, `
   can't find gems that are actually installed there.
 - **Postgres**: this container ships no running Postgres server by default — see
   [Postgres for testing](#postgres-for-testing) below to install and start one.
+- **Ported Rails specs, intentionally pending**: `spec/system/accessibility_spec.rb` (from
+  `../repecwp`'s `spec/features/accessibility_spec.rb`) and `spec/requests/{archives,series,health_monitor}_spec.rb`
+  (from `../repecwp`'s `spec/requests/`). Every example is `pending` with a note on the Hanami
+  layer it needs — there are no routes/actions/views or auth yet for any of them to exercise.
+  Un-pend each one as that layer gets built; `bundle exec rspec` should keep reporting them
+  `pending`, never an error, until then.
 
 ## Postgres for testing
 
