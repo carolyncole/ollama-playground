@@ -38,7 +38,7 @@ docker exec -w /usr/src/app -it ollama-playground bash
 Ollama (local) is your machine
 
 ```
-opencode
+docker exec -w /usr/src/app -it ollama-playground opencode
 ```
 
 ## Run PI
@@ -46,11 +46,11 @@ opencode
 Ollama (local) is your machine
 
 ```
-pi
+docker exec -w /usr/src/app -it ollama-playground pi
 ```
 
 ## Run Claude
 
 ```
- docker exec -it ollama-playground /root/.local/bin/claude
+ docker exec -w /usr/src/app -it ollama-playground /root/.local/bin/claude
 ```
