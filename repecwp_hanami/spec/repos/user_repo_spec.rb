@@ -11,6 +11,25 @@ RSpec.describe RepecwpHanami::Repos::UserRepo, :db do
     end
   end
 
+  describe "#all" do
+    it "returns every user" do
+      Factory[:user]
+      Factory[:user]
+
+      expect(repo.all.size).to eq(2)
+    end
+  end
+
+  describe "#update" do
+    it "updates the given attributes" do
+      user = Factory[:user]
+
+      updated = repo.update(user.id, role: "admin")
+
+      expect(updated.role).to eq("admin")
+    end
+  end
+
   describe "#from_omniauth" do
     it "finds the user matching the omniauth hash's provider and uid" do
       user = Factory[:user, provider: "cas", uid: "jdoe"]

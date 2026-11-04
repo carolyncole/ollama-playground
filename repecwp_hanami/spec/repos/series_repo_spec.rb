@@ -11,6 +11,15 @@ RSpec.describe RepecwpHanami::Repos::SeriesRepo, :db do
     end
   end
 
+  describe "#all" do
+    it "returns every series" do
+      Factory[:series]
+      Factory[:series]
+
+      expect(repo.all.size).to eq(2)
+    end
+  end
+
   describe "#update" do
     it "updates the given attributes" do
       series = Factory[:series]

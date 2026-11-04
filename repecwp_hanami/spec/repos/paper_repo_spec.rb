@@ -31,6 +31,17 @@ RSpec.describe RepecwpHanami::Repos::PaperRepo, :db do
     end
   end
 
+  describe "#update" do
+    it "updates the given attributes and keeps the series combined" do
+      paper = Factory[:paper]
+
+      updated = repo.update(paper.id, title: "Revised Title")
+
+      expect(updated.title).to eq("Revised Title")
+      expect(updated.series.id).to eq(paper.series_id)
+    end
+  end
+
   describe "#delete" do
     it "removes the paper" do
       paper = Factory[:paper]

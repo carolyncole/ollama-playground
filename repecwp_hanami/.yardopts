@@ -1,0 +1,7 @@
+--markup markdown
+--output-dir doc
+--title "RepecwpHanami"
+app/**/*.rb
+config/app.rb
+-
+README.md
