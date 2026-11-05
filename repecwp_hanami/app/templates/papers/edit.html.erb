@@ -1,0 +1,12 @@
+<%# Ported from repecwp's app/views/papers/edit.html.erb (which had the same
+    `if current_user&.admin?` check doubled up around the form -- flattened
+    to one here). %>
+<h1>Editing Paper</h1>
+
+<% if current_user&.admin? %>
+  <p><a class="button warning" href="/papers/<%= paper.id %>" data-method="delete" data-confirm="Are you sure?">Delete Paper</a></p>
+  <%= render "papers/form", paper: paper, series_options: series_options, form_action: "/papers/#{paper.id}" %>
+<% end %>
+
+<a class="button pul-icon-back" href="/papers">Back</a> |
+<a class="button" href="/papers/<%= paper.id %>">Show</a>

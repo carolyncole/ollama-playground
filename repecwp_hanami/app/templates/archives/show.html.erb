@@ -1,0 +1,23 @@
+<%# Ported from repecwp's app/views/archives/show.html.erb. %>
+<div id="notice"><%= flash[:notice] %></div>
+<dl>
+   <dt>Handle</dt>
+   <dd><%= archive.handle %></dd>
+
+   <dt>Name</dt>
+   <dd><%= archive.name %></dd>
+
+   <dt>Maintainer Email</dt>
+   <dd><%= archive.maintainer_email %></dd>
+
+   <dt>Description</dt>
+   <dd><%= archive.description %></dd>
+
+   <dt>URL</dt>
+   <dd><%= archive.url %></dd>
+ </dl>
+
+<% if current_user&.admin? %>
+   <a href="/archives/<%= archive.id %>/edit">Edit</a>
+<% end %>
+<a href="/archives">Back</a>

@@ -48,4 +48,5 @@ group :test do
   gem "capybara"
   gem "rack-test"
   gem "axe-core-rspec"
+  gem "selenium-webdriver"
 end

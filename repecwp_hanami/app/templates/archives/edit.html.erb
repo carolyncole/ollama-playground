@@ -1,0 +1,9 @@
+<%# Ported from repecwp's app/views/archives/edit.html.erb. %>
+<h1>Editing Archive</h1>
+
+<% if current_user&.admin? %>
+  <%= render "archives/form", archive: archive, form_action: "/archives/#{archive.id}" %>
+<% end %>
+
+<a href="/archives/<%= archive.id %>">Show</a> |
+<a href="/archives">Back</a>

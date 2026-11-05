@@ -1,0 +1,12 @@
+<%# Ported from repecwp's app/views/pul-assets/_menu.html.erb. %>
+<lux-menu-bar type="main-menu" :menu-items="[
+  {name: 'RDF Files', children: [
+    {name: 'Archive Description', href: '/priarch.rdf'},
+    {name: 'Series Listings', href: '/priseri.rdf'},
+  ]},
+  <% if current_user %>
+    {name: 'Logout <%= current_user.uid %>', href: '/logout'},
+  <% else %>
+    {name: 'Login', href: '/auth/entra_id', method: 'post'},
+  <% end %>
+]"/>

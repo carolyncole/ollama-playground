@@ -1,0 +1,125 @@
+/* Ported from repecwp's app/assets/stylesheets/*.scss. Sprockets compiled
+   those into one application.css; this is the same thing by hand, since
+   there's no asset pipeline here (--skip-assets) -- see config/app.rb for
+   how it's served (Rack::Static, not hanami-assets).
+
+   Not ported: the require of jquery-tablesorter's bundled "black-ice" theme
+   (its CSS targets .tablesorter-blackice, a class jquery-tablesorter's JS
+   adds at runtime -- it never matched the plain .tablesorter class these
+   views actually use, so the scaffolds.css rules below are what really
+   styled these tables in the Rails app). archives.scss and series.scss had
+   no rules of their own (just the generator's boilerplate comments), so
+   there's nothing from them to port either. */
+
+/* From application.scss */
+#app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex-grow: 1;
+}
+
+/* From scaffolds.scss */
+body {
+  background-color: #fff;
+  color: #333;
+  font-family: verdana, arial, helvetica, sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+p, ol, ul, td {
+  font-family: verdana, arial, helvetica, sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+pre {
+  background-color: #eee;
+  padding: 10px;
+  font-size: 11px;
+}
+
+a {
+  color: #000;
+}
+
+a:visited {
+  color: #666;
+}
+
+a:hover {
+  color: #fff;
+  background-color: #000;
+}
+
+div.field, div.actions {
+  margin-bottom: 10px;
+}
+
+#notice {
+  color: green;
+}
+
+.field_with_errors {
+  padding: 2px;
+  background-color: red;
+  display: table;
+}
+
+#error_explanation {
+  width: 450px;
+  border: 2px solid red;
+  padding: 7px;
+  padding-bottom: 0;
+  margin-bottom: 20px;
+  background-color: #f0f0f0;
+}
+
+#error_explanation h2 {
+  text-align: left;
+  font-weight: bold;
+  padding: 5px 5px 5px 15px;
+  font-size: 12px;
+  margin: -7px;
+  margin-bottom: 0px;
+  background-color: #c00;
+  color: #fff;
+}
+
+#error_explanation ul li {
+  font-size: 12px;
+  list-style: square;
+}
+
+table.tablesorter thead th {
+  background: #666d78;
+  color: #fff;
+}
+
+table.tablesorter tr {
+  border: solid 1px #e0ddd3;
+}
+
+table td {
+  word-break: keep-all;
+}
+
+table th, table td {
+  padding: 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+/* From papers.scss */
+.form-inline input {
+  width: 24.5%;
+  margin-right: 3px;
+}
+
+.form-inline input:last-child {
+  margin-right: 0;
+}

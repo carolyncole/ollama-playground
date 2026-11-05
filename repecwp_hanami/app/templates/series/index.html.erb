@@ -1,0 +1,35 @@
+<%# Ported from repecwp's app/views/series/index.html.erb. %>
+<div id="notice"><%= flash[:notice] %></div>
+<h1>Series Listings</h1>
+
+<% if current_user&.admin? %>
+  <a class="button pul-icon-add pull-right" href="/series/new">Add New Series</a>
+<% end %>
+
+<table class="tablesorter">
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Provider Institution</th>
+      <th>Handle</th>
+      <th>Papers</th>
+      <th colspan="4" class="filter-false"></th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <% series.each do |s| %>
+      <tr>
+        <td><%= s.name %></td>
+        <td><%= s.provider_institution %></td>
+        <td><%= s.handle %></td>
+        <td><%= s.papers.size %></td>
+        <td><a href="/<%= s.pri_handle %>/<%= s.pri_handle %>.rdf">View RDF</a></td>
+        <td><a href="/series/<%= s.id %>">View Papers</a></td>
+        <% if current_user&.admin? %>
+          <td><a href="/series/<%= s.id %>/edit">Edit Series</a></td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

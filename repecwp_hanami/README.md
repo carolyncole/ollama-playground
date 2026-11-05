@@ -22,7 +22,8 @@ Ported from `../repecwp` (Rails). `config/db/migrate/`, `app/relations/`, `app/r
 below); `app/actions/` + `config/routes.rb` now wire all of it up to real HTTP endpoints, with
 sessions and a Warden/OmniAuth auth layer (see "Actions, routes, and auth" below). The app is a
 real, running Hanami app now — `bin/dev` serves every archives/series/papers CRUD page, `/health.json`,
-and the OmniAuth login/logout flow.
+and the OmniAuth login/logout flow. The full test suite is green with nothing `pending` (see
+"JS-capable testing" below for the last piece of that).
 
 - **Bundler**: every `bundle`/`hanami` command in this container needs `BUNDLE_PATH=/usr/local/bundle`
   set explicitly (e.g. `BUNDLE_PATH=/usr/local/bundle bundle exec rspec`) — without it, Bundler
@@ -31,8 +32,6 @@ and the OmniAuth login/logout flow.
   [Postgres for testing](#postgres-for-testing) below to install and start one.
 - **Ported Rails specs, now real**: `spec/requests/{archives,series,health_monitor}_spec.rb` (from
   `../repecwp`'s `spec/requests/`) are real, passing specs now that their routes/actions exist.
-  `spec/system/accessibility_spec.rb` is the one exception still `pending` — see "Still pending, and
-  why" below.
 - **New system specs, now real**: `spec/system/{archives,series,papers}_spec.rb`. repecwp
   itself never had real system-spec coverage for these resources — only scaffold-generated
   controller specs that checked `assigns(...)` and several `skip`ped examples — so these started
@@ -56,8 +55,7 @@ and the OmniAuth login/logout flow.
   exercise the same content through a real page visit. They're ported anyway for the layer Rails
   never had: Hanami's View class, which exposes data to the template separately from the template
   itself (`app/views/<resource>/<action>.rb` — see
-  `.claude/skills/rails-to-hanami/references/layer-mapping.md` §7). `spec/views/menu_spec.rb` is the
-  one exception still `pending` — see "Still pending, and why" below.
+  `.claude/skills/rails-to-hanami/references/layer-mapping.md` §7).
   **Gotcha that bit this exact set of specs**: the `Views::*` describe blocks call `Factory[...]`
   directly and need the `:db` tag (or `type: :feature`) for that — without it,
   `database_cleaner-sequel` never runs for them (see `spec/support/db/cleaning.rb`), so every
@@ -65,18 +63,59 @@ and the OmniAuth login/logout flow.
   example's exact-count assertion. It's intermittent — only shows up depending on example run
   order — so don't trust a single green `bundle exec rspec` after adding a spec that touches the
   database; run it a few times with different `--seed` values first.
-- **Still pending, and why**: `spec/views/menu_spec.rb` (4 examples) and
-  `spec/system/accessibility_spec.rb` (3 examples) are the only ones left `pending` — not because a
-  Hanami layer is missing (routes, actions, sessions, and Warden/OmniAuth all exist and work now),
-  but because both need a real JS-capable browser. The shared menu
-  (`app/templates/shared/_menu.html.erb`) is a `<lux-menu-bar :menu-items="[...]">` Vue custom
-  element — true in `../repecwp` too — so its "Login"/"Logout" links only exist inside a JSON-ish
-  attribute string until Vue renders them client-side; Capybara's rack_test driver never runs JS, so
-  it can't see them. `accessibility_spec.rb` is marked `js: true` for the same underlying reason
-  (axe-core itself needs to run in a real page), and this app's Gemfile doesn't pull in
-  `selenium-webdriver` or a browser, so it'd raise `Capybara::DriverNotFoundError` rather than fail
-  an assertion if it weren't `pending`. Un-pend both once a JS driver is added — see each file's own
-  comment for specifics.
+## JS-capable testing
+
+`spec/views/menu_spec.rb` (4 examples) and `spec/system/accessibility_spec.rb` (3 examples) used to
+be the only ones left `pending`, not because a Hanami layer was missing but because both need a real
+JS-capable browser — the shared menu (`app/templates/shared/_menu.html.erb`) is a `<lux-menu-bar
+:menu-items="[...]">` Vue custom element (true in `../repecwp` too), so its "Login"/"Logout" links
+only exist inside a JSON-ish attribute string until Vue renders them client-side, and axe-core
+(`accessibility_spec.rb`) is itself a JS library that needs to run in a real page. Both are real now:
+
+- **`selenium-webdriver` added to the Gemfile's `:test` group**; `Capybara.javascript_driver =
+  :selenium_headless` (`spec/support/features.rb`) — one of Capybara's own built-in driver
+  registrations, headless Firefox, matching the Firefox already baked into this container's image
+  (see repo root `AGENTS.md`) rather than reaching for Chrome. `selenium-webdriver` 4.6+'s bundled
+  Selenium Manager downloads a matching `geckodriver` on first use automatically — no separate driver
+  binary to install. Both spec files just needed `pending` removed; `menu_spec.rb` also needed
+  `js: true` added (`accessibility_spec.rb` already had it).
+- **The CDN-hosted Vue/lux-design-system assets are swapped for local vendored copies in test**
+  (`public/vendor/{vue.global.prod.js,lux-styleguidist.iife.js,lux-style.css}`, same versions,
+  byte-for-byte — see `app/templates/layouts/app.html.erb`'s `Hanami.env == :test` branch). Real
+  reason, not a sandbox-specific one: unpkg.com's Cloudflare front end returns a bot challenge
+  instead of the real JS to any WebDriver-controlled browser (`navigator.webdriver` is true for every
+  Selenium session, headless or not) — real human visitors are unaffected, but a CI-run Selenium spec
+  hitting that CDN would reliably fail on "Vue is undefined". `../repecwp`'s own Capybara+Selenium
+  system specs would hit the exact same block; it's not a Hanami-vs-Rails difference.
+- **The real bug underneath both of the above, found only once a JS driver actually ran a page**:
+  Hanami's default `Content-Security-Policy` header (`script-src 'self'`, no `unsafe-eval`, no
+  `https://unpkg.com`) silently broke the menu in *every* environment, not just tests — Vue's runtime
+  template compiler (`public/application.js`'s `createApp().mount('#app')`, which parses the
+  layout's existing DOM as its template) calls `new Function(...)` under the hood, which a real
+  browser blocks under that CSP, and the CDN script tags themselves would be blocked too outside
+  test. `../repecwp`'s own `config/initializers/content_security_policy.rb` explicitly grants
+  `policy.script_src :self, :unsafe_eval` for exactly this reason — ported as
+  `config.actions.content_security_policy[:script_src] = "'self' 'unsafe-eval' https://unpkg.com"`
+  in `config/app.rb`. (Rails never actually enforces its own CSP there —
+  `content_security_policy_report_only = true` — so this exact gap was silent in `../repecwp`;
+  Hanami's CSP has no report-only mode, so it had to be closed for real.)
+- **`public/application.js` is new** — ported from `../repecwp`'s `app/assets/javascripts/application.js`,
+  trimmed to just the one line that actually matters here (`createApp().use(Lux.default).mount('#app')`),
+  without which the `<lux-menu-bar>`/etc. tags never render into anything, in *any* environment. This
+  was a genuine missing piece of the port, not test-only scaffolding — the jQuery/tablesorter init
+  alongside it in `../repecwp` isn't ported, since nothing in this app's templates uses it.
+- **`OmniAuth.config.silence_get_warning = true`** added alongside the existing
+  `allowed_request_methods = [:get]` (`config/app.rb`) — the "Login" link is a plain GET `<a>`
+  (mirroring `../repecwp`'s own menu, which never adds `method: 'post'` support in the Vue component
+  either, despite the `method: 'post'` hint in its `:menu-items` data), and without this,
+  `spec/views/menu_spec.rb`'s now-real Selenium examples log OmniAuth's CVE-2015-9284 CSRF warning
+  on every request.
+- **`spec/system/accessibility_spec.rb`'s "list of papers" context used to `visit '/series/2'`**,
+  a literal id from `../repecwp`'s own fixture data — there's no such series here, so it now creates
+  one via `Factory[...]` (with a real `provider_homepage`, matching every `../repecwp` fixture/factory;
+  left blank, `series/show.html.erb`'s unconditional `<a href="...">` renders an axe-flagged empty
+  link — a real finding from running axe-core for the first time, not a template bug worth separately
+  patching).
 
 ## Actions, routes, and auth
 
@@ -134,6 +173,21 @@ What changed, and why, in porting these:
   (`spec/support/features.rb`) so `click_link "Destroy"` on `data-method="delete"` links (papers'
   index) actually issues a DELETE — the same trick `../repecwp`'s own Capybara setup relies on, just
   without the CSRF wrinkle Rails has (this app has no `config.actions.csrf_protection` enabled).
+- **`spec/actions/*_spec.rb`** are new unit specs for every action above — Rails has no equivalent
+  (its own `../repecwp` has only the thin scaffold `spec/requests/*_spec.rb` already ported above),
+  but Hanami's actions are plain objects: `SomeAction.new.call(env_hash)` runs one with no router or
+  HTTP server, treating the hash as the Rack `env` itself. That's what makes faking auth trivial —
+  `"warden" => instance_double(Warden::Proxy, user: uid)` (the `warden_as` helper in
+  `spec/support/actions.rb`) reaches `current_user` exactly like the real `Warden::Manager`
+  middleware would, and `omniauth_callbacks_spec.rb` fakes `"omniauth.auth" => OmniAuth::AuthHash.new(...)`
+  the same way. One gotcha hit writing these: `response.flash[:notice]` (`[]`) always reads the
+  *current* request's flash, which is empty right after a `create`/`update` action sets it — the
+  value an action just wrote is only visible via `response.flash.next[:notice]`, since `[]=` always
+  writes to the *next* request's flash (see `Hanami::Action::Flash`). These specs cover
+  `spec/requests/`'s and `spec/system/`'s same authorization rules (admin-gated templates,
+  sign-in-gated actions, the papers-index non-admin-gated Destroy quirk) one layer down, plus
+  `Actions::Papers::Attributes`' `suppress`/`series_id` coercion, which nothing else exercised
+  directly.
 
 ## Views
 

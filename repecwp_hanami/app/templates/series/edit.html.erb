@@ -1,0 +1,9 @@
+<%# Ported from repecwp's app/views/series/edit.html.erb. %>
+<h1>Editing Series</h1>
+
+<% if current_user&.admin? %>
+  <%= render "series/form", series: series, form_action: "/series/#{series.id}" %>
+<% end %>
+
+<a href="/series/<%= series.id %>">Show</a> |
+<a href="/series">Back</a>

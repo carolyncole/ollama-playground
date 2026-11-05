@@ -3,23 +3,13 @@
 require "axe-rspec"
 
 # Ported from repecwp's spec/features/accessibility_spec.rb (a Rails feature
-# spec marked `js: true` there too, for the same reason noted below).
-#
-# Routes/actions/views/auth all exist and work now (see
-# spec/system/{archives,series,papers}_spec.rb) -- the remaining blocker is
-# `js: true` itself: Capybara's `javascript_driver` defaults to `:selenium`,
-# and this app's Gemfile doesn't pull in `selenium-webdriver` or a browser,
-# so running this spec raises `Capybara::DriverNotFoundError` rather than
-# failing an assertion. That's also genuinely why it has to stay `js: true`
-# at all -- axe-core itself is a JS library that needs to execute in a real
-# page (see spec/views/menu_spec.rb's file comment for the same underlying
-# "no JS engine" gap, hit a different way there). Un-pend once Selenium (or
-# another real/headless browser driver) is added.
+# spec marked `js: true` there too -- axe-core itself is a JS library that
+# needs to execute in a real page, the same underlying "no JS engine" gap
+# spec/views/menu_spec.rb hits a different way). `js: true` switches these
+# examples to Capybara's `:selenium_headless` driver (spec/support/features.rb).
 RSpec.describe "accessibility", type: :feature, js: true do
   context "series listing page" do
     it "complies with wcag" do
-      pending "needs a JS-capable Capybara driver (Selenium) -- see the file comment above"
-
       visit "/"
 
       expect(page).to be_axe_clean
@@ -29,9 +19,16 @@ RSpec.describe "accessibility", type: :feature, js: true do
 
   context "list of papers" do
     it "complies with wcag" do
-      pending "needs a JS-capable Capybara driver (Selenium) -- see the file comment above"
+      # repecwp's own spec hardcodes `visit '/series/2'`, relying on fixture
+      # data that exists in its own test DB -- there's no such series here,
+      # so this creates one (with a paper) instead of guessing an id.
+      # `provider_homepage` needs a real value, matching every repecwp
+      # fixture/factory -- left blank, series/show.html.erb's unconditional
+      # `<a href="...">` renders an empty, axe-flagged link.
+      series = Factory[:series, provider_homepage: "https://example.org"]
+      Factory[:paper, series: series]
 
-      visit "/series/2"
+      visit "/series/#{series.id}"
 
       expect(page).to be_axe_clean
         .according_to(:wcag2a, :wcag2aa, :wcag21a, :wcag21aa)
@@ -40,8 +37,6 @@ RSpec.describe "accessibility", type: :feature, js: true do
 
   context "adding a new series" do
     it "complies with wcag" do
-      pending "needs a JS-capable Capybara driver (Selenium) -- see the file comment above"
-
       login_as Factory[:user, role: "admin"].uid
       visit "/series/new"
 

@@ -1,0 +1,52 @@
+<!--
+  Ported from repecwp's app/views/layouts/application.html.erb.
+  public/application.css and public/application.js (see each file) are the
+  local asset pipeline pieces that got ported, served without hanami-assets
+  (config/app.rb) -- application.js is trimmed to just the one line that
+  actually matters here, `createApp().use(Lux.default).mount('#app')`,
+  without which the <lux-menu-bar>/etc. tags below never render into
+  anything (the jquery-tablesorter init alongside it in repecwp isn't
+  ported -- nothing in this app's templates uses it). Dropped csrf_meta_tags
+  too -- sessions aren't enabled yet (layer-mapping.md §15), so there's no
+  CSRF token to emit.
+
+  The CDN-hosted lux-design-system/Vue assets carry over unchanged in
+  dev/production, matching ../repecwp's own layout exactly -- but in test,
+  these are swapped for local copies vendored into public/vendor/ (same
+  versions, byte-for-byte). unpkg.com's Cloudflare front end returns a bot
+  challenge instead of the real JS to WebDriver-controlled browsers
+  (`navigator.webdriver` is true for every Selenium session, headless or
+  not) -- real human visitors are unaffected, but spec/system/accessibility_spec.rb
+  and spec/views/menu_spec.rb's JS-driven examples would otherwise fail on
+  "Vue is undefined" instead of testing anything real. Not a Hanami-vs-Rails
+  difference: ../repecwp's own Capybara+Selenium system specs would hit the
+  exact same CDN block.
+-->
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <title>Repec</title>
+  <link rel="stylesheet" href="/application.css">
+  <% if Hanami.env == :test %>
+    <link rel="stylesheet" href="/vendor/lux-style.css">
+    <script src="/vendor/vue.global.prod.js"></script>
+    <script src="/vendor/lux-styleguidist.iife.js"></script>
+  <% else %>
+    <link rel="stylesheet" href="https://unpkg.com/lux-design-system@5.6.3/dist/style.css">
+    <script src="https://unpkg.com/vue@3.5.6/dist/vue.global.prod.js"></script>
+    <script src="https://unpkg.com/lux-design-system@5.6.3/dist/lux-styleguidist.iife.js"></script>
+  <% end %>
+  <script src="/application.js"></script>
+</head>
+<body>
+  <div id="app">
+    <lux-library-header app-name="Repec" type="header"><%= render "shared/menu" %></lux-library-header>
+    <main>
+      <lux-wrapper max-width="1400">
+        <%= yield %>
+      </lux-wrapper>
+    </main>
+    <lux-library-footer type="footer"></lux-library-footer>
+  </div>
+</body>
+</html>

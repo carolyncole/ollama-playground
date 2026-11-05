@@ -1,0 +1,32 @@
+<%# Ported from repecwp's app/views/archives/_form.html.erb (simple_form -- not
+    available here, so this is plain HTML with the same field ids/names). %>
+<form action="<%= form_action %>" method="post">
+  <% if archive&.id %>
+    <input type="hidden" name="_method" value="patch">
+  <% end %>
+
+  <div class="form-group">
+    <label for="archive_handle">Handle</label>
+    <input type="text" id="archive_handle" name="archive[handle]" placeholder="Handle" value="<%= archive&.handle %>">
+  </div>
+  <div class="form-group">
+    <label for="archive_name">Name</label>
+    <input type="text" id="archive_name" name="archive[name]" placeholder="Name" value="<%= archive&.name %>">
+  </div>
+  <div class="form-group">
+    <label for="archive_maintainer_email">Maintainer email</label>
+    <input type="text" id="archive_maintainer_email" name="archive[maintainer_email]" placeholder="Maintainer Email" value="<%= archive&.maintainer_email %>">
+  </div>
+  <div class="form-group">
+    <label for="archive_description">Description</label>
+    <textarea id="archive_description" name="archive[description]" placeholder="Description"><%= archive&.description %></textarea>
+  </div>
+  <div class="form-group">
+    <label for="archive_url">Url</label>
+    <input type="text" id="archive_url" name="archive[url]" placeholder="URL" value="<%= archive&.url %>">
+  </div>
+
+  <div class="form-actions">
+    <button type="submit"><%= archive&.id ? "Update Archive" : "Create Archive" %></button>
+  </div>
+</form>

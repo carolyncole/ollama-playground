@@ -1,0 +1,79 @@
+<%# Ported from repecwp's app/views/papers/_form.html.erb. %>
+<form action="<%= form_action %>" method="post" class="form-horizontal">
+  <% if paper&.id %>
+    <input type="hidden" name="_method" value="patch">
+  <% end %>
+
+  <div class="form-group">
+    <label for="paper_title">Title</label>
+    <input type="text" id="paper_title" name="paper[title]" placeholder="Title" value="<%= paper&.title %>">
+  </div>
+  <div class="form-group">
+    <span class="form-label">Author(s)</span>
+    <% (1..5).each do |n| %>
+      <div class="form-inline">
+        <label class="visually-hidden" for="paper_author<%= n %>first">Author<%= n %>first</label>
+        <input type="text" id="paper_author<%= n %>first" name="paper[author<%= n %>first]" placeholder="First Name" value="<%= paper&.public_send("author#{n}first") %>">
+
+        <label class="visually-hidden" for="paper_author<%= n %>mid">Author<%= n %>mid</label>
+        <input type="text" id="paper_author<%= n %>mid" name="paper[author<%= n %>mid]" placeholder="Middle Name" value="<%= paper&.public_send("author#{n}mid") %>">
+
+        <label class="visually-hidden" for="paper_author<%= n %>last">Author<%= n %>last</label>
+        <input type="text" id="paper_author<%= n %>last" name="paper[author<%= n %>last]" placeholder="Last Name" value="<%= paper&.public_send("author#{n}last") %>">
+
+        <label class="visually-hidden" for="paper_author<%= n %>workplace">Author<%= n %>workplace</label>
+        <input type="text" id="paper_author<%= n %>workplace" name="paper[author<%= n %>workplace]" placeholder="Workplace" value="<%= paper&.public_send("author#{n}workplace") %>">
+      </div>
+    <% end %>
+  </div>
+  <div class="form-group">
+    <label for="paper_abstract">Abstract</label><br>
+    <textarea id="paper_abstract" name="paper[abstract]" placeholder="Abstract" rows="10" cols="100"><%= paper&.abstract %></textarea>
+  </div>
+  <div class="form-group">
+    <label for="paper_creationdate">Creationdate</label><br>
+    <input type="text" id="paper_creationdate" name="paper[creationdate]" placeholder="Creation Date" value="<%= paper&.creationdate %>">
+  </div>
+  <div class="form-group">
+    <label for="paper_sectionurlid">Sectionurlid</label><br>
+    <input type="text" id="paper_sectionurlid" name="paper[sectionurlid]" placeholder="Section URL ID" value="<%= paper&.sectionurlid %>">
+  </div>
+  <div class="form-group">
+    <label for="paper_papernumber">Papernumber</label><br>
+    <input type="text" id="paper_papernumber" name="paper[papernumber]" placeholder="Paper Number" value="<%= paper&.papernumber %>">
+  </div>
+  <div class="form-group">
+    <label for="paper_url">Url</label><br>
+    <input type="text" id="paper_url" name="paper[url]" placeholder="URL" value="<%= paper&.url %>">
+  </div>
+  <div class="form-group">
+    <label for="paper_filefunction">Filefunction</label><br>
+    <input type="text" id="paper_filefunction" name="paper[filefunction]" placeholder="File Function" value="<%= paper&.filefunction %>">
+  </div>
+  <div class="form-group">
+    <label for="paper_jel">Jel</label><br>
+    <input type="text" id="paper_jel" name="paper[jel]" placeholder="Jel" value="<%= paper&.jel %>">
+  </div>
+  <div class="form-group">
+    <label for="paper_keywords">Keywords</label><br>
+    <input type="text" id="paper_keywords" name="paper[keywords]" placeholder="Keywords" value="<%= paper&.keywords %>">
+  </div>
+  <div class="form-group">
+    <label for="paper_suppress">Suppress</label><br>
+    <input type="hidden" name="paper[suppress]" value="0">
+    <input type="checkbox" id="paper_suppress" name="paper[suppress]" value="1"<%= " checked" if paper&.suppress %>>
+  </div>
+  <div class="form-group">
+    <label for="paper_series_id">Series</label><br>
+    <select id="paper_series_id" name="paper[series_id]">
+      <option value=""></option>
+      <% series_options.each do |series| %>
+        <option value="<%= series.id %>"<%= " selected" if paper&.series_id == series.id %>><%= series.sectionurlid %></option>
+      <% end %>
+    </select>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit"><%= paper&.id ? "Update Paper" : "Create Paper" %></button>
+  </div>
+</form>

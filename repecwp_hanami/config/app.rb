@@ -16,8 +16,29 @@ module RepecwpHanami
     # No hanami-assets here (--skip-assets), so public/ isn't served
     # automatically — see layer-mapping.md §14. `urls:` is an explicit
     # allowlist, not a glob: list each file actually ported, not the whole
-    # directory.
-    config.middleware.use Rack::Static, urls: ["/application.css"], root: "public"
+    # directory. `public/vendor/*` are test-only local copies of the
+    # CDN-hosted Vue/lux-design-system assets (see
+    # app/templates/layouts/app.html.erb for why).
+    config.middleware.use Rack::Static,
+      urls: [
+        "/application.css", "/application.js",
+        "/vendor/vue.global.prod.js", "/vendor/lux-styleguidist.iife.js", "/vendor/lux-style.css"
+      ],
+      root: "public"
+
+    # Ported from ../repecwp's config/initializers/content_security_policy.rb:
+    # `policy.script_src :self, :unsafe_eval` -- Vue's runtime template
+    # compiler (public/application.js's `createApp().mount('#app')`, parsing
+    # the layout's existing DOM as its template) calls `new Function(...)`
+    # under the hood, which Hanami's own default CSP (`script-src 'self'`,
+    # no `unsafe-eval`) blocks outright. Rails never actually enforces its
+    # own CSP (`content_security_policy_report_only = true` there), so this
+    # exact gap is silent in ../repecwp -- Hanami's CSP has no report-only
+    # mode, so here it has to be closed for real. `https://unpkg.com` is
+    # also added so the CDN-hosted `<script src="https://unpkg.com/...">`
+    # tags (app/templates/layouts/app.html.erb) can load at all outside
+    # test, which plain `script-src 'self'` would otherwise also block.
+    config.actions.content_security_policy[:script_src] = "'self' 'unsafe-eval' https://unpkg.com"
 
     # Sessions aren't on by default even with a full `hanami new`
     # (layer-mapping.md §15) -- needed for `response.flash` (the ported
@@ -43,6 +64,12 @@ module RepecwpHanami
     # these dev-default settings never need to be real credentials.
     OmniAuth.config.test_mode = true if Hanami.env == :test
     OmniAuth.config.allowed_request_methods = [:get]
+    # The "Login" link (app/templates/shared/_menu.html.erb) is a plain GET
+    # <a>, mirroring ../repecwp's own `method: 'post'`-less omniauth link --
+    # silence OmniAuth's CVE-2015-9284 CSRF warning about that, which
+    # otherwise logs on every real request and every spec/views/menu_spec.rb
+    # example.
+    OmniAuth.config.silence_get_warning = true
 
     config.middleware.use OmniAuth::Builder do
       provider :entra_id,

@@ -15,3 +15,16 @@ Capybara.app = Hanami.app
 Capybara.register_driver :rack_test do |app|
   Capybara::RackTest::Driver.new(app, respect_data_method: true)
 end
+
+# JS-capable driver for `js: true` examples (spec/views/menu_spec.rb,
+# spec/system/accessibility_spec.rb) -- the shared menu
+# (app/templates/shared/_menu.html.erb) is a `<lux-menu-bar>` Vue custom
+# element that only renders client-side, and axe-core itself needs a real
+# page to run in. `:selenium_headless` is one of Capybara's own built-in
+# driver registrations (capybara/selenium/driver.rb) -- headless Firefox via
+# `selenium-webdriver`, matching the Firefox already baked into this
+# container's image (see repo root AGENTS.md) rather than reaching for
+# Chrome. `selenium-webdriver` 4.6+'s bundled Selenium Manager downloads a
+# matching `geckodriver` on first use -- no separate driver binary to
+# install.
+Capybara.javascript_driver = :selenium_headless

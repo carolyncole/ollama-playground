@@ -1,0 +1,49 @@
+<%# Ported from repecwp's app/views/series/_form.html.erb. pri_handle and
+    base_url aren't here: series_params in the Rails source never permitted
+    either one, so its form had no fields for them either. %>
+<form action="<%= form_action %>" method="post">
+  <% if series&.id %>
+    <input type="hidden" name="_method" value="patch">
+  <% end %>
+
+  <div class="form-group">
+    <label for="series_name">Name</label>
+    <input type="text" id="series_name" name="series[name]" placeholder="Name" value="<%= series&.name %>">
+  </div>
+  <div class="form-group">
+    <label for="series_provider_name">Provider name</label>
+    <input type="text" id="series_provider_name" name="series[provider_name]" placeholder="Provider Name" value="<%= series&.provider_name %>">
+  </div>
+  <div class="form-group">
+    <label for="series_provider_homepage">Provider homepage</label>
+    <input type="text" id="series_provider_homepage" name="series[provider_homepage]" placeholder="Provider Homepage" value="<%= series&.provider_homepage %>">
+  </div>
+  <div class="form-group">
+    <label for="series_provider_institution">Provider institution</label>
+    <input type="text" id="series_provider_institution" name="series[provider_institution]" placeholder="Provider Institution" value="<%= series&.provider_institution %>">
+  </div>
+  <div class="form-group">
+    <label for="series_maintainer_name">Maintainer name</label>
+    <input type="text" id="series_maintainer_name" name="series[maintainer_name]" placeholder="Maintainer Name" value="<%= series&.maintainer_name %>">
+  </div>
+  <div class="form-group">
+    <label for="series_maintainer_email">Maintainer email</label>
+    <input type="text" id="series_maintainer_email" name="series[maintainer_email]" placeholder="Maintainer Email" value="<%= series&.maintainer_email %>">
+  </div>
+  <div class="form-group">
+    <label for="series_series_type">Series type</label>
+    <input type="text" id="series_series_type" name="series[series_type]" placeholder="Series Type" value="<%= series&.series_type %>">
+  </div>
+  <div class="form-group">
+    <label for="series_handle">Handle</label>
+    <input type="text" id="series_handle" name="series[handle]" placeholder="Handle" value="<%= series&.handle %>">
+  </div>
+  <div class="form-group">
+    <label for="series_sectionurlid">Sectionurlid</label>
+    <input type="text" id="series_sectionurlid" name="series[sectionurlid]" placeholder="Section URL ID" value="<%= series&.sectionurlid %>">
+  </div>
+
+  <div class="form-actions">
+    <button type="submit"><%= series&.id ? "Update Series" : "Create Series" %></button>
+  </div>
+</form>

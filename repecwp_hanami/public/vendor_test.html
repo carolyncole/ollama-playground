@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+<script src="/vendor/vue.global.prod.js"></script>
+<script src="/vendor/lux-styleguidist.iife.js"></script>
+</head>
+<body>
+<div id="app">
+  <lux-menu-bar type="main-menu" :menu-items="[
+    {name: 'RDF Files', children: [
+      {name: 'Archive Description', href: '/priarch.rdf'},
+      {name: 'Series Listings', href: '/priseri.rdf'},
+    ]},
+      {name: 'Login', href: '/auth/entra_id', method: 'post'},
+  ]"/>
+</div>
+<pre id="log"></pre>
+<script>
+  window.addEventListener("load", () => {
+    const log = document.getElementById("log");
+    try {
+      const { createApp } = Vue;
+      createApp().use(Lux.default).mount("#app");
+      log.textContent = "MOUNT OK: " + document.getElementById("app").innerHTML.slice(0, 500);
+    } catch (e) {
+      log.textContent = "MOUNT ERROR: " + e.toString() + "\n" + (e.stack || "");
+    }
+  });
+</script>
+</body>
+</html>
