@@ -4,8 +4,9 @@ module RepecwpHanami
   module Repos
     # Persistence and queries for {RepecwpHanami::Structs::Series}.
     class SeriesRepo < RepecwpHanami::DB::Repo
-      # @return [Array<RepecwpHanami::Structs::Series>] every series
-      def all = series.to_a
+      # @return [Array<RepecwpHanami::Structs::Series>] every series, with `papers` combined
+      #   (the index view shows each series' paper count)
+      def all = series.combine(:papers).to_a
 
       # @param id [Integer] the series' primary key
       # @return [RepecwpHanami::Structs::Series]

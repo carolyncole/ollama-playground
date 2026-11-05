@@ -35,6 +35,15 @@ module RepecwpHanami
       # @return [void]
       def delete(id) = users.by_pk(id).changeset(:delete).commit
 
+      # Looks up a user by uid alone -- what Warden actually has on hand
+      # after login (see {RepecwpHanami::Action#current_user}): it stores
+      # only the uid in the session, not a provider/uid pair, the same way a
+      # spec's `login_as user.uid` only knows the uid.
+      #
+      # @param uid [String] the user's uid
+      # @return [RepecwpHanami::Structs::User, nil]
+      def find_by_uid(uid) = users.where(uid: uid).one
+
       # Mirrors `User.from_omniauth(hash)` from the Rails model.
       #
       # @param omniauth_hash [Hash] an OmniAuth auth hash, read via the

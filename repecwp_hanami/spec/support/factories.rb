@@ -2,9 +2,8 @@
 
 require "rom-factory"
 
-Factory = ROM::Factory.configure do |config|
-  config.rom = Hanami.app["db.rom"]
-end
+Factory = ROM::Factory.configure { |config| config.rom = Hanami.app["db.rom"] }
+  .struct_namespace(RepecwpHanami::Structs)
 
 # ROM has no save callbacks, so every factory sets its own created_at/updated_at,
 # the same way each repo's #create does.

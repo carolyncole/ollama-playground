@@ -41,6 +41,15 @@ module RepecwpHanami
       # @return [void]
       def delete(id) = papers.by_pk(id).changeset(:delete).commit
 
+      # Every paper belonging to one series -- what `Series::Show`'s view
+      # needs (see RepecwpHanami::Views::Series::Show), since
+      # {RepecwpHanami::Repos::SeriesRepo#get} doesn't combine `papers`.
+      # Mirrors Rails' `@series.papers`.
+      #
+      # @param series_id [Integer]
+      # @return [Array<RepecwpHanami::Structs::Paper>]
+      def for_series(series_id) = papers.where(series_id: series_id).to_a
+
       # Mirrors `Paper.import(csv_string)` from the Rails model: creates one
       # paper per CSV row, using the row's own column headers as attributes.
       # (Despite its Rails name, the argument is a file path, not CSV content.)
