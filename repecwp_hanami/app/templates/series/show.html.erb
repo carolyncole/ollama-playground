@@ -1,0 +1,70 @@
+<div id="notice"><%= notice %></div>
+
+<dl>
+  <dt>Title</dt>
+  <dd><%= series.name %></dd>
+
+  <dt>Provider Institution</dt>
+  <dd><%= series.provider_institution %></dd>
+
+  <dt>Provider Homepage</dt>
+  <dd>
+    <% if series.provider_homepage %>
+      <a href="<%= series.provider_homepage %>"><%= series.provider_homepage %></a>
+    <% end %>
+  </dd>
+
+  <dt>Section ID</dt>
+  <dd><%= series.handle %></dd>
+
+  <dt>Princeton Handle</dt>
+  <dd><%= series.pri_handle %></dd>
+
+  <dt>Section Path</dt>
+  <dd><%= series.sectionurlid %></dd>
+</dl>
+
+<h2><%= series.papers.size %> Attached Papers</h2>
+<% if current_user&.admin? %>
+  <a href="/papers/new" class="button pul-icon-add pull-right">Add New Paper</a>
+<% end %>
+<table class="tablesorter">
+  <thead>
+      <tr>
+        <th>Title</th>
+        <th>Creationdate</th>
+        <th>Filefunction</th>
+        <th>Jel</th>
+        <th>Keywords</th>
+        <th>Suppress</th>
+        <th colspan="3" class="filter-false"></th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <% series.papers.each do |paper| %>
+        <tr>
+          <td><%= paper.title %></td>
+          <td><%= paper.creationdate %></td>
+          <td class="wordbreak">
+            <% if paper.url %>
+              <a href="<%= paper.url %>"><%= paper.papernumber %></a>
+            <% else %>
+              <%= paper.papernumber %>
+            <% end %>
+          </td>
+          <td><%= paper.jel %></td>
+          <td><%= paper.keywords %></td>
+          <td><%= paper.suppress %></td>
+          <td><a href="/papers/<%= paper.id %>">View</a></td>
+          <% if current_user&.admin? %>
+            <td><a href="/papers/<%= paper.id %>/edit">Edit</a></td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+</table>
+<% if current_user&.admin? %>
+  <a href="/series/<%= series.id %>/edit">Edit Series</a>
+<% end %>
+<a href="/series">Back to Home</a>

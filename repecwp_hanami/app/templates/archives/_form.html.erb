@@ -1,0 +1,29 @@
+<% persisted = !archive.id.nil? %>
+<form action="<%= persisted ? "/archives/#{archive.id}" : "/archives" %>" method="post">
+  <% if persisted %><input type="hidden" name="_method" value="patch"><% end %>
+
+  <div class="form-group">
+    <label for="archive_handle">Handle</label>
+    <input type="text" name="archive[handle]" id="archive_handle" placeholder="Handle" value="<%= archive.handle %>">
+  </div>
+  <div class="form-group">
+    <label for="archive_name">Name</label>
+    <input type="text" name="archive[name]" id="archive_name" placeholder="Name" value="<%= archive.name %>">
+  </div>
+  <div class="form-group">
+    <label for="archive_maintainer_email">Maintainer email</label>
+    <input type="text" name="archive[maintainer_email]" id="archive_maintainer_email" placeholder="Maintainer Email" value="<%= archive.maintainer_email %>">
+  </div>
+  <div class="form-group">
+    <label for="archive_description">Description</label>
+    <textarea name="archive[description]" id="archive_description" placeholder="Description"><%= archive.description %></textarea>
+  </div>
+  <div class="form-group">
+    <label for="archive_url">Url</label>
+    <input type="text" name="archive[url]" id="archive_url" placeholder="URL" value="<%= archive.url %>">
+  </div>
+
+  <div class="form-actions">
+    <input type="submit" value="<%= persisted ? "Update Archive" : "Create Archive" %>">
+  </div>
+</form>

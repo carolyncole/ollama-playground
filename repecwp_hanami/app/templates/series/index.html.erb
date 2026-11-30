@@ -1,0 +1,34 @@
+<div id="notice"><%= notice %></div>
+<% content_for :title, "Series Listings" %>
+<h1>Series Listings</h1>
+
+<% if current_user&.admin? %>
+  <a href="/series/new" class="button pul-icon-add pull-right">Add New Series</a>
+<% end %>
+
+<table class="tablesorter">
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Provider Institution</th>
+      <th>Handle</th>
+      <th>Papers</th>
+      <th colspan="4" class="filter-false"></th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <% series.each do |one_series| %>
+      <tr>
+        <td><%= one_series.name %></td>
+        <td><%= one_series.provider_institution %></td>
+        <td><%= one_series.handle %></td>
+        <td><%= one_series.papers.size %></td>
+        <td><a href="/series/<%= one_series.id %>">View Papers</a></td>
+        <% if current_user&.admin? %>
+          <td><a href="/series/<%= one_series.id %>/edit">Edit Series</a></td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

@@ -1,0 +1,12 @@
+<% series.each do |one_series| %>
+Template-type: ReDIF-Series 1.0
+Name: <%= one_series.name %>
+Provider-Name: <%= one_series.provider_name %>
+Provider-Homepage: <%= one_series.provider_homepage %>
+Provider-Institution: <%= one_series.provider_institution %>
+Maintainer-Name: <%= one_series.maintainer_name %>
+Maintainer-Email: <%= one_series.maintainer_email %>
+Type: <%= one_series.series_type %>
+Handle: <%= one_series.handle %>
+
+<% end %>

@@ -1,0 +1,15 @@
+<% content_for :title, "Editing Paper" %>
+
+<h1>Editing Paper</h1>
+
+<% if current_user&.admin? %>
+  <%# Rails rendered this as a plain `<a>` tag too -- `data-method`/
+      `data-confirm` only do something once rails-ujs-equivalent JS
+      wiring exists, which is an actions-layer concern, not this
+      template's. %>
+  <p><a href="/papers/<%= paper.id %>" data-method="delete" data-confirm="Are you sure?" class="button warning">Delete Paper</a></p>
+  <%= render "form", paper: paper, all_series: all_series %>
+<% end %>
+
+<a href="/papers" class="button pul-icon-back">Back</a> |
+<a href="/papers/<%= paper.id %>" class="button">Show</a>

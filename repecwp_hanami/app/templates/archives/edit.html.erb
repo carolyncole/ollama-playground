@@ -1,0 +1,10 @@
+<% content_for :title, "Editing Archive" %>
+
+<h1>Editing Archive</h1>
+
+<% if current_user&.admin? %>
+  <%= render "form", archive: archive %>
+<% end %>
+
+<a href="/archives/<%= archive.id %>">Show</a> |
+<a href="/archives">Back</a>

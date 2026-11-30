@@ -1,0 +1,104 @@
+/* Ported from repecwp's app/assets/stylesheets/{scaffolds,papers}.scss
+ * (SCSS nesting hand-flattened to plain CSS; archives.scss/series.scss
+ * had no rules of their own). Served via the Rack::Static mount in
+ * config/app.rb. */
+
+body {
+  background-color: #fff;
+  color: #333;
+  font-family: verdana, arial, helvetica, sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+p, ol, ul, td {
+  font-family: verdana, arial, helvetica, sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+pre {
+  background-color: #eee;
+  padding: 10px;
+  font-size: 11px;
+}
+
+a {
+  color: #000;
+}
+
+a:visited {
+  color: #666;
+}
+
+a:hover {
+  color: #fff;
+  background-color: #000;
+}
+
+div.field, div.actions {
+  margin-bottom: 10px;
+}
+
+#notice {
+  color: green;
+}
+
+.field_with_errors {
+  padding: 2px;
+  background-color: red;
+  display: table;
+}
+
+#error_explanation {
+  width: 450px;
+  border: 2px solid red;
+  padding: 7px;
+  padding-bottom: 0;
+  margin-bottom: 20px;
+  background-color: #f0f0f0;
+}
+
+#error_explanation h2 {
+  text-align: left;
+  font-weight: bold;
+  padding: 5px 5px 5px 15px;
+  font-size: 12px;
+  margin: -7px;
+  margin-bottom: 0px;
+  background-color: #c00;
+  color: #fff;
+}
+
+#error_explanation ul li {
+  font-size: 12px;
+  list-style: square;
+}
+
+table.tablesorter thead th {
+  background: #666d78;
+  color: #fff;
+}
+
+table.tablesorter tr {
+  border: solid 1px #e0ddd3;
+}
+
+table td {
+  word-break: keep-all;
+}
+
+table th, table td {
+  padding: 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.form-inline input {
+  width: 24.5%;
+  margin-right: 3px;
+}
+
+.form-inline input:last-child {
+  margin-right: 0;
+}

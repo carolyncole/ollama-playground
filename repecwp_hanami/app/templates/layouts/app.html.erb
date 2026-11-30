@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <title><%= content_for(:title) || "Repec" %></title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <%# Local CSS (ported from Rails' app/assets, a Sprockets asset
+      pipeline) isn't wired up yet -- this app was generated with
+      --skip-assets. The rest below (jQuery + the jquery-tablesorter
+      plugin -- the Ruby gem of the same name just vendors this same
+      JS/CSS -- and Vue + lux-design-system) are vendored into
+      public/vendor/ at the same pinned versions the Rails app used,
+      rather than loaded from their CDNs. %>
+  <link rel="stylesheet" href="/application.css">
+  <link rel="stylesheet" href="/vendor/lux-style.css">
+  <link rel="stylesheet" href="/vendor/theme.blackice.min.css">
+  <script src="/vendor/jquery.min.js"></script>
+  <script src="/vendor/jquery.tablesorter.combined.min.js"></script>
+  <script src="/vendor/vue.global.prod.js"></script>
+  <script src="/vendor/lux-styleguidist.iife.js"></script>
+</head>
+<body>
+  <div id="app">
+    <lux-library-header app-name="Repec" type="header"><%= render "shared/menu" %></lux-library-header>
+    <main>
+      <lux-wrapper :max-width="1400">
+        <%= yield %>
+      </lux-wrapper>
+    </main>
+    <lux-library-footer type="footer"></lux-library-footer>
+  </div>
+  <%# Ported from app/assets/javascripts/application.js. Mounts the Vue
+      app that turns the lux custom elements above into real interactive
+      components (the "RDF Files" menu among them), then initializes
+      tablesorter on the resource index tables.
+
+      The original wrapped this in `window.addEventListener('load', ...)`
+      because its script tag sat in <head>, running before the page body
+      even existed. This one sits at the end of <body>, after #app's full
+      markup -- by the time the parser reaches it, that markup already
+      exists, so it runs immediately instead of waiting for the `load`
+      event. That wait proved actively unreliable under Selenium here:
+      with every asset now same-origin and small, the page can finish
+      loading, and fire `load`, before this script tag's own
+      `addEventListener('load', ...)` call even registers the listener --
+      so the listener is still attaching when there's nothing left to
+      notify it. %>
+  <script>
+    const { createApp } = Vue
+    createApp().use(Lux.default).mount('#app')
+    jQuery(function () {
+      $("table").tablesorter({
+        widthFixed: true,
+        widgets: ['stickyHeaders', 'filter', 'zebra'],
+      });
+      const search = document.querySelector(".tablesorter-filter-row.tablesorter-ignoreRow");
+      search?.removeAttribute("role");
+    });
+
+    // Minimal stand-in for rails-ujs, which the ported `data-method`/
+    // `data-confirm` link attributes (e.g. the Destroy links in
+    // app/templates/papers/{index,edit}.html.erb) depend on: Rails itself
+    // intercepts the click, shows the confirm dialog, then resubmits the
+    // link as a method-overridden form post. This is the same technique,
+    // just without pulling in the whole rails-ujs library for one
+    // behavior.
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest("a[data-method]");
+      if (!link) return;
+
+      event.preventDefault();
+      if (link.dataset.confirm && !window.confirm(link.dataset.confirm)) return;
+
+      const form = document.createElement("form");
+      form.method = "post";
+      form.action = link.href;
+      form.style.display = "none";
+
+      const methodInput = document.createElement("input");
+      methodInput.type = "hidden";
+      methodInput.name = "_method";
+      methodInput.value = link.dataset.method;
+      form.appendChild(methodInput);
+
+      document.body.appendChild(form);
+      form.submit();
+    });
+  </script>
+</body>
+</html>

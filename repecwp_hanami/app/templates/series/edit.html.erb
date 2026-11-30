@@ -1,0 +1,10 @@
+<% content_for :title, "Editing Series" %>
+
+<h1>Editing Series</h1>
+
+<% if current_user&.admin? %>
+  <%= render "form", series: series %>
+<% end %>
+
+<a href="/series/<%= series.id %>">Show</a> |
+<a href="/series">Back</a>

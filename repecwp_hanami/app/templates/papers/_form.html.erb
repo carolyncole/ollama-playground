@@ -1,0 +1,75 @@
+<% persisted = !paper.id.nil? %>
+<form action="<%= persisted ? "/papers/#{paper.id}" : "/papers" %>" method="post" class="form-horizontal">
+  <% if persisted %><input type="hidden" name="_method" value="patch"><% end %>
+
+  <div class="form-group">
+    <label for="paper_title" class="form-label">Title</label>
+    <input type="text" name="paper[title]" id="paper_title" placeholder="Title" value="<%= paper.title %>">
+  </div>
+  <div class="form-group">
+    <span class="form-label">Author(s)</span>
+    <% (1..5).each do |n| %>
+      <div class="form-inline">
+        <label for="paper_author<%= n %>first" class="visually-hidden">Author<%= n %>first</label>
+        <input type="text" name="paper[author<%= n %>first]" id="paper_author<%= n %>first" placeholder="First Name" value="<%= paper.public_send(:"author#{n}first") %>">
+
+        <label for="paper_author<%= n %>mid" class="visually-hidden">Author<%= n %>mid</label>
+        <input type="text" name="paper[author<%= n %>mid]" id="paper_author<%= n %>mid" placeholder="Middle Name" value="<%= paper.public_send(:"author#{n}mid") %>">
+
+        <label for="paper_author<%= n %>last" class="visually-hidden">Author<%= n %>last</label>
+        <input type="text" name="paper[author<%= n %>last]" id="paper_author<%= n %>last" placeholder="Last Name" value="<%= paper.public_send(:"author#{n}last") %>">
+
+        <label for="paper_author<%= n %>workplace" class="visually-hidden">Author<%= n %>workplace</label>
+        <input type="text" name="paper[author<%= n %>workplace]" id="paper_author<%= n %>workplace" placeholder="Workplace" value="<%= paper.public_send(:"author#{n}workplace") %>">
+      </div>
+    <% end %>
+  </div>
+  <div class="form-group">
+    <label for="paper_abstract" class="form-label">Abstract</label><br>
+    <textarea name="paper[abstract]" id="paper_abstract" placeholder="Abstract" rows="10" cols="100"><%= paper.abstract %></textarea>
+  </div>
+  <div class="form-group">
+    <label for="paper_creationdate" class="form-label">Creationdate</label><br>
+    <input type="text" name="paper[creationdate]" id="paper_creationdate" placeholder="Creation Date" value="<%= paper.creationdate %>">
+  </div>
+  <div class="form-group">
+    <label for="paper_sectionurlid" class="form-label">Sectionurlid</label><br>
+    <input type="text" name="paper[sectionurlid]" id="paper_sectionurlid" placeholder="Section URL ID" value="<%= paper.sectionurlid %>">
+  </div>
+  <div class="form-group">
+    <label for="paper_papernumber" class="form-label">Papernumber</label><br>
+    <input type="text" name="paper[papernumber]" id="paper_papernumber" placeholder="Paper Number" value="<%= paper.papernumber %>">
+  </div>
+  <div class="form-group">
+    <label for="paper_url" class="form-label">Url</label><br>
+    <input type="text" name="paper[url]" id="paper_url" placeholder="URL" value="<%= paper.url %>">
+  </div>
+  <div class="form-group">
+    <label for="paper_filefunction" class="form-label">Filefunction</label><br>
+    <input type="text" name="paper[filefunction]" id="paper_filefunction" placeholder="File Function" value="<%= paper.filefunction %>">
+  </div>
+  <div class="form-group">
+    <label for="paper_jel" class="form-label">Jel</label><br>
+    <input type="text" name="paper[jel]" id="paper_jel" placeholder="Jel" value="<%= paper.jel %>">
+  </div>
+  <div class="form-group">
+    <label for="paper_keywords" class="form-label">Keywords</label><br>
+    <input type="text" name="paper[keywords]" id="paper_keywords" placeholder="Keywords" value="<%= paper.keywords %>">
+  </div>
+  <div class="form-group">
+    <label for="paper_suppress" class="form-label">Suppress</label><br>
+    <input type="hidden" name="paper[suppress]" value="false">
+    <input type="checkbox" name="paper[suppress]" id="paper_suppress" value="true" <%= "checked" if paper.suppress %>>
+  </div>
+  <div class="form-group">
+    <label for="paper_series_id" class="form-label">Series</label><br>
+    <select name="paper[series_id]" id="paper_series_id">
+      <% (all_series || []).each do |series| %>
+        <option value="<%= series.id %>" <%= "selected" if series.id == paper.series_id %>><%= series.sectionurlid %></option>
+      <% end %>
+    </select>
+  </div>
+  <div class="form-actions">
+    <input type="submit" value="<%= persisted ? "Update Paper" : "Create Paper" %>">
+  </div>
+</form>

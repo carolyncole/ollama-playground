@@ -1,0 +1,45 @@
+# auto_register: false
+# frozen_string_literal: true
+
+require "hanami/action"
+require "dry/monads"
+
+module RepecwpHanami
+  # App-wide base class for HTTP actions, subclassed under
+  # `app/actions/<resource>/<verb>.rb`.
+  #
+  # Ported from Rails' `ApplicationController`. That controller used
+  # `before_action :get_current_user!` / `before_action :authenticate_user!`
+  # (the latter skipped per-action via `skip_before_action ..., only: [...]`).
+  # Hanami has no filter inheritance to skip — `current_user` always runs
+  # (every view needs it, even public pages, to decide whether to render
+  # admin-only links), but `require_authentication` is opt-in: only the
+  # actions that need it add `before :require_authentication`.
+  class Action < Hanami::Action
+    include Dry::Monads[:result]
+    include Deps["repos.user_repo"]
+
+    before :current_user
+
+    # Ported from Rails' `ApplicationController#get_current_user!`. Reads
+    # the same `session[:omniauth]` shape the real
+    # `OmniauthCallbacksController#entra_id` writes.
+    #
+    # @param request [Hanami::Action::Request]
+    # @param response [Hanami::Action::Response]
+    # @return [void]
+    def current_user(request, response)
+      omniauth = request.session[:omniauth]
+      response[:current_user] = omniauth ? user_repo.from_omniauth(omniauth) : nil
+    end
+
+    # Ported from Rails' `ApplicationController#authenticate_user!`.
+    #
+    # @param request [Hanami::Action::Request]
+    # @param response [Hanami::Action::Response]
+    # @return [void]
+    def require_authentication(request, response)
+      response.redirect_to("/") unless response[:current_user]
+    end
+  end
+end

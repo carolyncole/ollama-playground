@@ -1,0 +1,20 @@
+# frozen_string_literal: true
+
+RSpec.describe RepecwpHanami::Actions::Archives::Show, :db do
+  subject(:action) { described_class.new }
+
+  let(:archive_repo) { RepecwpHanami::Repos::ArchiveRepo.new }
+
+  it "exposes the requested archive to a guest" do
+    archive = archive_repo.create(name: "Princeton Economics", handle: "RePEc:pu")
+
+    response = action.call({"id" => archive.id.to_s})
+
+    expect(response.status).to eq(200)
+    expect(response.body.join).to include("Princeton Economics").and include("RePEc:pu")
+  end
+
+  it "raises when the archive does not exist" do
+    expect { action.call({"id" => "-1"}) }.to raise_error(ROM::TupleCountMismatchError)
+  end
+end
