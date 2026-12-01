@@ -18,6 +18,14 @@ RUN npm install n -g
 RUN n latest
 COPY .pi/models.json ./.pi/agent
 
+# PostgreSQL, used by the repecwp app (and its Hanami conversion)
+RUN apt-get install -y postgresql postgresql-contrib
+RUN service postgresql start \
+  && su postgres -c "createuser -s root" \
+  && service postgresql stop
+COPY docker-files/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
 WORKDIR /usr/src/app
 
 RUN gem install hanami
@@ -28,4 +36,5 @@ RUN bundle install
 RUN bin/rails db:migrate
 EXPOSE 3000
 EXPOSE 2300
+ENTRYPOINT ["entrypoint.sh"]
 CMD ["bundle", "exec", "rails", "server", "-b", "0.0.0.0"]

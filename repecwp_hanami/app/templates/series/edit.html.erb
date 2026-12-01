@@ -1,0 +1,8 @@
+<h1>Editing Series</h1>
+
+<% if current_user&.admin? %>
+  <%= render "form", series: series, form_submit: form_submit, form_path: form_path, form_method: form_method %>
+<% end %>
+
+<%= link_to "Show", routes.path(:series, id: series.id) %> |
+<%= link_to "Back", routes.path(:series_index) %>

@@ -3,8 +3,20 @@
 ## Project layout
 
 - `rails_bookshelf/` — the actual Rails 8.1 app (SQLite, Hotwire/Turbo, importmap, Stimulus). All app commands run from here.
-- `Dockerfile` / `docker-files/` — Docker build that bundles Ruby, Node, and Firefox into a single container.
+- `repecwp/` — a separate Rails app (RePEc working papers: `archives`, `series`, `papers`, `users` models), backed by PostgreSQL.
+- `repecwp_hanami/` — in-progress Hanami conversion of `repecwp`, following the `rails-to-hanami` skill. Shares `repecwp`'s PostgreSQL database directly (no SQLite copy step, unlike the `bookshelf` conversion).
+- `Dockerfile` / `docker-files/` — Docker build that bundles Ruby, Node, Firefox, and PostgreSQL into a single container.
 - Root `package.json` is empty; there is no root-level Node project.
+
+## PostgreSQL
+
+PostgreSQL 17 is installed in the image and started automatically by `docker-files/entrypoint.sh` (the image's `ENTRYPOINT`) before the container's `CMD` runs. A superuser role named `root` is created at build time so the container's root OS user can connect over the local Unix socket with peer auth and no password — `psql -U root -d <db>` or, from an app, `postgres://root@/<db>?host=/var/run/postgresql`.
+
+`repecwp`'s `config/database.yml` defaults to host `127.0.0.1`/user from `APP_DB_USERNAME` env vars, which requires a password over TCP. To connect via the passwordless root role instead, override with env vars, e.g.:
+
+```bash
+lando_repecwp_database_conn_host=/var/run/postgresql lando_repecwp_database_creds_user=root bin/rails db:prepare
+```
 
 ## Docker workflow
 

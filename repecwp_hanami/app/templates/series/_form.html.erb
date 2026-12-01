@@ -1,0 +1,42 @@
+<%= form_for :series, form_path, method: form_method do |f| %>
+  <div class="form-group">
+    <%= f.label :name %>
+    <%= f.text_field :name, placeholder: "Name" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :provider_name %>
+    <%= f.text_field :provider_name, placeholder: "Provider Name" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :provider_homepage %>
+    <%= f.text_field :provider_homepage, placeholder: "Provider Homepage" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :provider_institution %>
+    <%= f.text_field :provider_institution, placeholder: "Provider Institution" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :maintainer_name %>
+    <%= f.text_field :maintainer_name, placeholder: "Maintainer Name" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :maintainer_email %>
+    <%= f.text_field :maintainer_email, placeholder: "Maintainer Email" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :series_type %>
+    <%= f.text_field :series_type, placeholder: "Series Type" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :handle %>
+    <%= f.text_field :handle, placeholder: "Handle" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :sectionurlid %>
+    <%= f.text_field :sectionurlid, placeholder: "Section URL ID" %>
+  </div>
+
+  <div class="form-actions">
+    <%= f.submit form_submit %>
+  </div>
+<% end %>

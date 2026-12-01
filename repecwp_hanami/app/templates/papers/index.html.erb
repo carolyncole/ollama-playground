@@ -1,0 +1,44 @@
+<div id="notice"><%= flash[:notice] %></div>
+
+<h1>Listing Papers</h1>
+
+<%= link_to "Add New Paper", routes.path(:new_paper), class: "button pul-icon-add pull-right" %>
+
+<table class="tablesorter">
+  <thead>
+    <tr>
+      <th>Title</th>
+      <th>Creationdate</th>
+      <th>Sectionurlid</th>
+      <th>Papernumber</th>
+      <th>Filefunction</th>
+      <th>Jel</th>
+      <th>Keywords</th>
+      <th>Suppress</th>
+      <th colspan="3" class="filter-false"></th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <% papers.each do |paper| %>
+      <tr>
+        <td id="title"><%= paper.title %></td>
+        <td><%= paper.creationdate %></td>
+        <td><%= paper.sectionurlid %></td>
+        <td class="wordbreak"><%= paper.papernumber %></td>
+        <td><%= paper.filefunction %></td>
+        <td><%= paper.jel %></td>
+        <td><%= paper.keywords %></td>
+        <td><%= paper.suppress %></td>
+        <td><%= link_to "Show", routes.path(:paper, id: paper.id) %></td>
+        <td><%= link_to "Edit", routes.path(:edit_paper, id: paper.id) %></td>
+        <td>
+          <%= form_for :paper, routes.path(:paper, id: paper.id), method: "DELETE", id: "destroy-paper-#{paper.id}" do |f| %>
+          <% end %>
+          <%= link_to "Destroy", "#",
+                data: { confirm: "Are you sure?", confirm_form: "destroy-paper-#{paper.id}" } %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

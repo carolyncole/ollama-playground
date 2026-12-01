@@ -1,0 +1,60 @@
+<div id="notice"><%= flash[:notice] %></div>
+
+<dl>
+  <dt>Title</dt>
+  <dd><%= series.name %></dd>
+
+  <dt>Provider Institution</dt>
+  <dd><%= series.provider_institution %></dd>
+
+  <dt>Provider Homepage</dt>
+  <dd><%= link_to series.provider_homepage, series.provider_homepage if series.provider_homepage %></dd>
+
+  <dt>Section ID</dt>
+  <dd><%= series.handle %></dd>
+
+  <dt>Princeton Handle</dt>
+  <dd><%= series.pri_handle %></dd>
+
+  <dt>Section Path</dt>
+  <dd><%= series.sectionurlid %></dd>
+</dl>
+
+<h2><%= series.papers.size %> Attached Papers</h2>
+<% if current_user&.admin? %>
+  <%= link_to "Add New Paper", routes.path(:new_paper), class: "button pul-icon-add pull-right" %>
+<% end %>
+<table class="tablesorter">
+  <thead>
+      <tr>
+        <th>Title</th>
+        <th>Creationdate</th>
+        <th>Filefunction</th>
+        <th>Jel</th>
+        <th>Keywords</th>
+        <th>Suppress</th>
+        <th colspan="3" class="filter-false"></th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <% series.papers.each do |paper| %>
+        <tr>
+          <td><%= paper.title %></td>
+          <td><%= paper.creationdate %></td>
+          <td class="wordbreak"><%= link_to paper.papernumber, paper.url %></td>
+          <td><%= paper.jel %></td>
+          <td><%= paper.keywords %></td>
+          <td><%= paper.suppress %></td>
+          <td><%= link_to "View", routes.path(:paper, id: paper.id) %></td>
+          <% if current_user&.admin? %>
+            <td><%= link_to "Edit", routes.path(:edit_paper, id: paper.id) %></td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+</table>
+<% if current_user&.admin? %>
+  <%= link_to "Edit Series", routes.path(:edit_series, id: series.id) %>
+<% end %>
+<%= link_to "Back to Home", routes.path(:series_index) %>

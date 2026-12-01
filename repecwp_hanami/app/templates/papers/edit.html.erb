@@ -1,0 +1,13 @@
+<h1>Editing Paper</h1>
+
+<% if current_user&.admin? %>
+  <p>
+    <%= form_for :paper, routes.path(:paper, id: paper.id), method: "DELETE", class: "button warning" do |f| %>
+      <%= f.submit "Delete Paper" %>
+    <% end %>
+  </p>
+  <%= render "form", paper: paper, series_options: series_options, form_submit: form_submit, form_path: form_path, form_method: form_method %>
+<% end %>
+
+<%= link_to "Back", routes.path(:papers), class: "button pul-icon-back" %> |
+<%= link_to "Show", routes.path(:paper, id: paper.id) %>

@@ -1,0 +1,117 @@
+<%= form_for :paper, form_path, method: form_method, class: "form-horizontal" do |f| %>
+  <div class="form-group">
+    <%= f.label :title, class: "form-label" %>
+    <%= f.text_field :title, placeholder: "Title" %>
+  </div>
+  <div class="form-group">
+    <span class="form-label">Author(s)</span>
+    <div class="form-inline">
+      <%= f.label :author1first, class: "visually-hidden" %>
+      <%= f.text_field :author1first, placeholder: "First Name" %>
+
+      <%= f.label :author1mid, class: "visually-hidden" %>
+      <%= f.text_field :author1mid, placeholder: "Middle Name" %>
+
+      <%= f.label :author1last, class: "visually-hidden" %>
+      <%= f.text_field :author1last, placeholder: "Last Name" %>
+
+      <%= f.label :author1workplace, class: "visually-hidden" %>
+      <%= f.text_field :author1workplace, placeholder: "Workplace" %>
+    </div>
+    <div class="form-inline">
+      <%= f.label :author2first, class: "visually-hidden" %>
+      <%= f.text_field :author2first, placeholder: "First Name" %>
+
+      <%= f.label :author2mid, class: "visually-hidden" %>
+      <%= f.text_field :author2mid, placeholder: "Middle Name" %>
+
+      <%= f.label :author2last, class: "visually-hidden" %>
+      <%= f.text_field :author2last, placeholder: "Last Name" %>
+
+      <%= f.label :author2workplace, class: "visually-hidden" %>
+      <%= f.text_field :author2workplace, placeholder: "Workplace" %>
+    </div>
+    <div class="form-inline">
+      <%= f.label :author3first, class: "visually-hidden" %>
+      <%= f.text_field :author3first, placeholder: "First Name" %>
+
+      <%= f.label :author3mid, class: "visually-hidden" %>
+      <%= f.text_field :author3mid, placeholder: "Middle Name" %>
+
+      <%= f.label :author3last, class: "visually-hidden" %>
+      <%= f.text_field :author3last, placeholder: "Last Name" %>
+
+      <%= f.label :author3workplace, class: "visually-hidden" %>
+      <%= f.text_field :author3workplace, placeholder: "Workplace" %>
+    </div>
+    <div class="form-inline">
+      <%= f.label :author4first, class: "visually-hidden" %>
+      <%= f.text_field :author4first, placeholder: "First Name" %>
+
+      <%= f.label :author4mid, class: "visually-hidden" %>
+      <%= f.text_field :author4mid, placeholder: "Middle Name" %>
+
+      <%= f.label :author4last, class: "visually-hidden" %>
+      <%= f.text_field :author4last, placeholder: "Last Name" %>
+
+      <%= f.label :author4workplace, class: "visually-hidden" %>
+      <%= f.text_field :author4workplace, placeholder: "Workplace" %>
+    </div>
+    <div class="form-inline">
+      <%= f.label :author5first, class: "visually-hidden" %>
+      <%= f.text_field :author5first, placeholder: "First Name" %>
+
+      <%= f.label :author5mid, class: "visually-hidden" %>
+      <%= f.text_field :author5mid, placeholder: "Middle Name" %>
+
+      <%= f.label :author5last, class: "visually-hidden" %>
+      <%= f.text_field :author5last, placeholder: "Last Name" %>
+
+      <%= f.label :author5workplace, class: "visually-hidden" %>
+      <%= f.text_field :author5workplace, placeholder: "Workplace" %>
+    </div>
+  </div>
+  <div class="form-group">
+    <%= f.label :abstract, class: "form-label" %><br>
+    <%= f.text_area :abstract, placeholder: "Abstract", rows: "10", cols: "100" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :creationdate, class: "form-label" %><br>
+    <%= f.text_field :creationdate, placeholder: "Creation Date" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :sectionurlid, class: "form-label" %><br>
+    <%= f.text_field :sectionurlid, placeholder: "Section URL ID" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :papernumber, class: "form-label" %><br>
+    <%= f.text_field :papernumber, placeholder: "Paper Number" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :url, class: "form-label" %><br>
+    <%= f.text_field :url, placeholder: "URL" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :filefunction, class: "form-label" %><br>
+    <%= f.text_field :filefunction, placeholder: "File Function" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :jel, class: "form-label" %><br>
+    <%= f.text_field :jel, placeholder: "Jel" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :keywords, class: "form-label" %><br>
+    <%= f.text_field :keywords, placeholder: "Keywords" %>
+  </div>
+  <div class="form-group">
+    <%= f.label :suppress, class: "form-label" %><br>
+    <%= f.check_box :suppress %>
+  </div>
+  <div class="form-group">
+    <%= f.label "Series", for: :series_id, class: "form-label" %><br>
+    <%= f.select :series_id, series_options %>
+  </div>
+  <div class="form-actions">
+    <%= f.submit form_submit %>
+  </div>
+<% end %>

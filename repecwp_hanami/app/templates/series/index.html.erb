@@ -1,0 +1,34 @@
+<div id="notice"><%= flash[:notice] %></div>
+  <h1>Series Listings</h1>
+
+  <% if current_user&.admin? %>
+    <%= link_to "Add New Series", routes.path(:new_series), class: "button pul-icon-add pull-right" %>
+  <% end %>
+
+  <table class="tablesorter">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Provider Institution</th>
+        <th>Handle</th>
+        <th>Papers</th>
+        <th colspan="4" class="filter-false"></th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <% series.each do |one_series| %>
+        <tr>
+          <td><%= one_series.name %></td>
+          <td><%= one_series.provider_institution %></td>
+          <td><%= one_series.handle %></td>
+          <td><%= one_series.papers.size %></td>
+          <td><%= link_to "View RDF", "/#{one_series.pri_handle}/#{one_series.pri_handle}.rdf" %></td>
+          <td><%= link_to "View Papers", routes.path(:series, id: one_series.id) %></td>
+          <% if current_user&.admin? %>
+            <td><%= link_to "Edit Series", routes.path(:edit_series, id: one_series.id) %></td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>

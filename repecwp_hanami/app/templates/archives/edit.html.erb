@@ -1,0 +1,8 @@
+<h1>Editing Archive</h1>
+
+<% if current_user&.admin? %>
+  <%= render "form", archive: archive, form_submit: form_submit, form_path: form_path, form_method: form_method %>
+<% end %>
+
+<%= link_to "Show", routes.path(:archive, id: archive.id) %> |
+<%= link_to "Back", routes.path(:archives) %>
