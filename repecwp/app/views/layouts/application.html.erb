@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <title>Repec</title>
+  <%= stylesheet_link_tag    'application', media: 'all', 'data-turbolinks-track' => true %>
+  <%= stylesheet_link_tag    'https://unpkg.com/lux-design-system@5.6.3/dist/style.css' %>
+  <%= javascript_include_tag 'https://unpkg.com/vue@3.5.6/dist/vue.global.prod.js', nonce: true %>
+  <%= javascript_include_tag 'https://unpkg.com/lux-design-system@5.6.3/dist/lux-styleguidist.iife.js', nonce: true %>
+  <%= javascript_include_tag 'application', 'data-turbolinks-track' => true %>
+  <%= csrf_meta_tags %>
+</head>
+<body>
+  <div id="app">
+    <lux-library-header app-name="Repec" type="header"><%= render 'pul-assets/menu' %></lux-library-header>
+    <main>
+      <lux-wrapper :max-width="1400">
+        <%= yield %>
+      </lux-wrapper>
+    </main>
+    <lux-library-footer type="footer"></lux-library-footer>
+  </div>
+</body>
+</html>

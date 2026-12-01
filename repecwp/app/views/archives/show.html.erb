@@ -1,0 +1,24 @@
+<div id="notice"><%= notice %></div>
+
+<dl>
+   <dt>Handle</dt>
+   <dd><%= @archive.handle %></dd>
+
+   <dt>Name</dt>
+   <dd><%= @archive.name %></dd>
+
+   <dt>Maintainer Email</dt>
+   <dd><%= @archive.maintainer_email %></dd>
+
+   <dt>Description</dt>
+   <dd><%= @archive.description %></dd>
+
+   <dt>URL</dt>
+   <dd><%= @archive.url %></dd>
+ </dl>
+
+<% if @current_user&.admin? %>
+   <%= link_to 'Edit', edit_archive_path(@archive, script_name: script_name) %>
+<% end %>
+<%= link_to 'Back', archives_path(script_name: script_name) %>
+

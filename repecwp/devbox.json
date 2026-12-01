@@ -1,0 +1,45 @@
+{
+  "packages": {
+    "ruby":   {"version": "4.0.9"},
+    "pkg-config": {"version": "latest"},
+
+    "libyaml": {"version": "latest", "outputs": ["out", "dev"]},
+    "libffi":  {"version": "latest", "outputs": ["out", "dev"]},
+
+    "postgresql": {"version": "16", "outputs": ["out", "dev"]},
+
+    "openssl": {"version": "latest"},
+    "zlib":    {"version": "latest"},
+    "libxml2": {"version": "latest"},
+    "libxslt": {"version": "latest"},
+    "git":     "latest",
+    "lastpass-cli": "latest"
+  },
+  "shell": {
+    "init_hook": [
+      "bundle config set --local path 'vendor/bundle' >/dev/null",
+      "bundle config set --local without 'production' >/dev/null",
+
+      "# Avoid compiling bundled libffi inside the ffi gem",
+      "bundle config set --local build.ffi --enable-system-libffi >/dev/null"
+    ],
+    "scripts": {
+      "bundle":   "bundle install",
+      "pg:init":  "test -f \"$PGDATA/PG_VERSION\" || initdb",
+      "pg:start": "devbox services up -b postgresql",
+      "pg:stop":  "devbox services stop postgresql",
+      "setup": [
+        "bundle",
+        "test -f .env.local || bundle exec bin/development_credentials",
+        "devbox run pg:init",
+        "bundle exec rake db:migrate"
+      ],
+      "test": [
+        "bundle",
+        "devbox run pg:init",
+        "RAILS_ENV=test bundle exec rake db:migrate",
+        "bundle exec rspec"
+      ]
+    }
+  }
+}

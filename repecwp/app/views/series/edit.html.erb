@@ -1,0 +1,8 @@
+<h1>Editing Series</h1>
+
+<% if @current_user&.admin? %>
+  <%= render 'form' %>
+<% end %>
+
+<%= link_to 'Show', series_path(@series, script_name: script_name) %> |
+<%= link_to 'Back', series_index_path(script_name: script_name) %>
