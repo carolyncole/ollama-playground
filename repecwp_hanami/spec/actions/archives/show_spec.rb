@@ -17,4 +17,10 @@ RSpec.describe RepecwpHanami::Actions::Archives::Show, :db do
   it "raises when the archive does not exist" do
     expect { action.call({"id" => "-1"}) }.to raise_error(ROM::TupleCountMismatchError)
   end
+
+  it "rejects a non-integer :id with 422, instead of crashing" do
+    response = action.call({"id" => "not-a-number"})
+
+    expect(response.status).to eq(422)
+  end
 end

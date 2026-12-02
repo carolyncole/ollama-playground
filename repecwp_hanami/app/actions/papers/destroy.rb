@@ -11,13 +11,19 @@ module RepecwpHanami
 
         before :require_authentication
 
+        # @see RepecwpHanami::Action#reject_invalid_params
+        params do
+          required(:id).filled(:integer)
+        end
+
         # Deletes the paper, then redirects to the index.
         #
-        # @param request [Hanami::Action::Request] `params[:id]` is the paper's id
+        # @param request [Hanami::Action::Request] `params[:id]` is the
+        #   paper's id (already coerced to an `Integer`)
         # @param response [Hanami::Action::Response]
         # @return [void]
         def handle(request, response)
-          paper_repo.delete(request.params[:id].to_i)
+          paper_repo.delete(request.params[:id])
           response.flash[:notice] = "Paper was successfully destroyed."
           response.redirect_to("/papers", status: 303)
         end

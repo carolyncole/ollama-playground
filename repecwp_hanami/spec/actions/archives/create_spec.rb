@@ -38,4 +38,19 @@ RSpec.describe RepecwpHanami::Actions::Archives::Create, :db do
 
     expect(response.flash.next[:notice]).to eq("Archive was successfully created.")
   end
+
+  it "rejects a request missing the required :name, without creating anything" do
+    response = action.call(signed_in_env(patron).merge("archive" => {"handle" => "RePEc:new"}))
+
+    expect(response.status).to eq(422)
+    expect(response.body.join).to include("Name")
+    expect(archive_repo.all).to be_empty
+  end
+
+  it "rejects a request missing the :archive wrapper entirely, without creating anything" do
+    response = action.call(signed_in_env(patron))
+
+    expect(response.status).to eq(422)
+    expect(archive_repo.all).to be_empty
+  end
 end

@@ -51,4 +51,19 @@ RSpec.describe RepecwpHanami::Actions::Papers::Create, :db do
     created = paper_repo.all.find { |p| p.title == "New Paper" }
     expect(created.suppress).to be(false)
   end
+
+  it "rejects a request missing the required :title, without creating anything" do
+    response = action.call(signed_in_env(patron).merge("paper" => {"series_id" => series.id.to_s}))
+
+    expect(response.status).to eq(422)
+    expect(response.body.join).to include("Title")
+    expect(paper_repo.all).to be_empty
+  end
+
+  it "rejects a non-integer :series_id instead of silently miscoercing it" do
+    response = action.call(signed_in_env(patron).merge("paper" => {"title" => "New Paper", "series_id" => "not-a-number"}))
+
+    expect(response.status).to eq(422)
+    expect(paper_repo.all).to be_empty
+  end
 end

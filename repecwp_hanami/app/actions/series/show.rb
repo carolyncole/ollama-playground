@@ -7,6 +7,12 @@ module RepecwpHanami
       # Public. No-op otherwise: the view ({Views::Series::Show}) fetches
       # the series itself, off the `:id` route param.
       class Show < RepecwpHanami::Action
+        # @see RepecwpHanami::Action#reject_invalid_params
+        # @see Archives::Show
+        params do
+          required(:id).filled(:integer)
+        end
+
         # @param request [Hanami::Action::Request]
         # @param response [Hanami::Action::Response]
         # @return [void]

@@ -25,4 +25,12 @@ RSpec.describe RepecwpHanami::Actions::Series::Create, :db do
     expect(response.headers["Location"]).to eq("/series/#{created.id}")
     expect(response.flash.next[:notice]).to eq("Series was successfully created.")
   end
+
+  it "rejects a request missing the required :name, without creating anything" do
+    response = action.call(signed_in_env(patron).merge("series" => {"handle" => "newseries"}))
+
+    expect(response.status).to eq(422)
+    expect(response.body.join).to include("Name")
+    expect(series_repo.all).to be_empty
+  end
 end

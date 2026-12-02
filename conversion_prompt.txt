@@ -678,6 +678,74 @@ skill from.
 ------------------------------------------------------------------------
 - This file, updated with steps 19-20.
 
+------------------------------------------------------------------------
+21. "Can you update the prameters to utilizing hanami 'params do' and
+    require the needed parameters and make sure parameters are valid
+    when they are passed into the actions"
+------------------------------------------------------------------------
+- Added dry-validation `params do ... end` contracts to all 15
+  resource-mutating/single-record CRUD actions (Create/Update/Edit/Show/
+  Destroy across archives, papers, series), replacing each action's own
+  manual param coercion (`.to_i`, `== "true"`) with declared, framework-
+  enforced types. `dry-validation` was already bundled via the Gemfile
+  lock (auto-included into `Hanami::Action` as `Validatable` whenever
+  it's present) -- no new gem needed. Index actions were left untouched;
+  they take no business params.
+- Added an always-on `before :reject_invalid_params` hook to the base
+  `RepecwpHanami::Action` (alongside the existing `before :current_user`),
+  halting with 422 + `error_messages` whenever an action's own contract
+  is invalid -- a no-op for actions with no contract, and verified safe
+  to call from a `before` hook (not just from `handle`) by reading
+  `Hanami::Action#call`'s actual `catch :halt` structure directly in the
+  gem source.
+- Neither the Rails app's schema nor its models had any presence
+  validations, so "which fields should be required" was a genuine
+  product decision with no code-derivable answer -- asked the user, who
+  chose requiring just each record's identity field(s): Archive needs
+  `handle`+`name`, Series needs `name`, Paper needs `title`. All other
+  fields stay `optional`/`.maybe(:type)`, matching current DB
+  nullability; every `show`/`edit`/`destroy` action requires `:id` as a
+  `.filled(:integer)`.
+- Caught one conflict between that plan and already-passing test
+  behavior before shipping it: the proposed wording would have also
+  required Paper's `series_id`, but existing specs (e.g. Papers::Create's
+  "unchecked suppress checkbox" example, several Papers::Update specs)
+  create series-less papers by design -- so `series_id` stayed optional,
+  prioritizing established, tested behavior over the literal wording of
+  the question asked.
+- Update actions for all three resources are genuine partial updates
+  (existing specs only ever submit the one field being changed) --
+  designed their contracts to require only `:id` + the wrapper hash's
+  bare presence, never re-requiring Create's identity field(s) on every
+  PATCH.
+- Verified dry-schema/dry-types coercion semantics by reading the actual
+  gem source rather than assuming: `"true"`/`"false"` strings coerce
+  correctly via `.maybe(:bool)` (matching the existing suppress-checkbox
+  convention), a non-numeric `:id`/`:series_id` raises a validation error
+  instead of crashing or silently miscoercing, and every blank optional
+  field (including `.maybe(:string)`) coerces to `nil` rather than `""`
+  -- grepped the existing spec suite first to confirm nothing asserted
+  `eq("")` on an optional field, so this was a safe behavior change.
+- Built and ran a throwaway spec proving four key behaviors (missing
+  required field -> 422 + no record created; non-integer `:id` -> 422
+  instead of a crash; a syntactically-valid-but-nonexistent `:id` still
+  raises `ROM::TupleCountMismatchError` unchanged; a partial update
+  touching only one field still works) before trusting the design, then
+  deleted it once confirmed.
+- Added permanent regression coverage: a missing-required-field example
+  to each resource's `create_spec.rb` (plus a missing-wrapper-entirely
+  example for archives, and a non-integer-`:series_id` example for
+  papers) and a non-integer-`:id`-returns-422 example to each resource's
+  `show_spec.rb`.
+- Final state: 164 examples, 0 failures, 0 pending, stable across three
+  seeds; `bundle exec yard doc` -> 99.45% documented, 0 undocumented.
+
+------------------------------------------------------------------------
+22. "sure, thanks" (confirming conversion_prompt.txt should be updated
+    with step 21 too)
+------------------------------------------------------------------------
+- This file, updated with steps 21-22.
+
 ========================================================================
 END STATE
 
@@ -701,8 +769,12 @@ the three CRUD resources' create/edit forms built on Hanami's own
 `form_for`/`FormBuilder` helpers rather than hand-written `<form>`/
 `<input>` markup (method-override, value pre-fill, and checked/selected
 state all handled by the framework instead of by hand -- see step 19),
-and a full RSpec suite (156 examples, 0 failures, 0 pending) plus
-99.45%-documented YARD docs.
+and a full RSpec suite (164 examples, 0 failures, 0 pending) plus
+99.45%-documented YARD docs, with every CRUD action's params declared
+and enforced via Hanami's `params do ... end` dry-validation contracts
+(required identity fields on Create, `:id` coercion/validation
+everywhere, genuine partial-update semantics on Update -- see step 21)
+rather than trusted or hand-coerced in the action body.
 
 Not ported, each for a specific named reason rather than by omission:
 - `.json.jbuilder` alternate-format views (a separate Tilt-wiring concern

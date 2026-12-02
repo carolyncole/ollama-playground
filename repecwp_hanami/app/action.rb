@@ -31,6 +31,7 @@ module RepecwpHanami
     include Deps["repos.user_repo"]
 
     before :current_user
+    before :reject_invalid_params
 
     # Ported from Rails' `ApplicationController#get_current_user!`. Reads
     # the same `session[:omniauth]` shape the real
@@ -42,6 +43,24 @@ module RepecwpHanami
     def current_user(request, response)
       omniauth = request.session[:omniauth]
       response[:current_user] = omniauth ? user_repo.from_omniauth(omniauth) : nil
+    end
+
+    # Enforces whatever `params do ... end` contract a subclass declared
+    # (see e.g. {Actions::Archives::Create}) before `handle` ever runs --
+    # replaces each action hand-coercing/trusting its own params. A no-op
+    # for actions with no contract (`request.params.errors` is always
+    # empty then, so `valid?` is always true) or when a contract's own
+    # params are already valid, in which case `handle` runs exactly as
+    # before, now with `request.params` already coerced to the declared
+    # types (no more manual `.to_i`/`== "true"` in the action body).
+    #
+    # @param request [Hanami::Action::Request]
+    # @param response [Hanami::Action::Response]
+    # @return [void]
+    def reject_invalid_params(request, response)
+      return if request.params.valid?
+
+      halt 422, request.params.error_messages.join(", ")
     end
 
     # Ported from Rails' `ApplicationController#authenticate_user!`.
