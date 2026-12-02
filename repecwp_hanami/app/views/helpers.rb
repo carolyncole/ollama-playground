@@ -9,14 +9,18 @@ module RepecwpHanami
     module Helpers
       # The token `OmniAuth::AuthenticityTokenProtection` (part of every
       # OmniAuth 2.x strategy's request phase, enabled by default) requires
-      # on any non-GET request to `/auth/:provider` — the same per-session,
-      # per-form check Rails' CSRF protection does, just OmniAuth's own
-      # copy of it rather than a Rails-integrated one. A plain `<a
-      # data-method="post">` login link (no Rails/`omniauth-rails_csrf_
-      # protection`-style automatic token injection here) POSTs with no
-      # token at all and is unconditionally denied — this is what must be
-      # embedded in the Login link's href for `POST /auth/entra_id` to
-      # pass that check instead of raising `OmniAuth::AuthenticityError`.
+      # on any non-GET request to `/auth/:provider` — the same per-session
+      # check Rails' CSRF protection does, just OmniAuth's own copy of it
+      # rather than a Rails-integrated one. A plain `<a data-method="post">`
+      # login link (no Rails/`omniauth-rails_csrf_protection`-style
+      # automatic token injection here) POSTs with no token at all and is
+      # unconditionally denied — this is what the click handler in
+      # app/templates/layouts/app.html.erb embeds as a hidden
+      # `authenticity_token` field (read off the page's `<meta
+      # name="csrf-token">` tag, the same place and shape Rails' own
+      # `csrf_meta_tags`/rails-ujs use) on every generated `POST
+      # /auth/entra_id` for this to pass instead of raising
+      # `OmniAuth::AuthenticityError`.
       #
       # Generated via the plain `Rack::Protection::AuthenticityToken` class
       # method rather than `OmniAuth::AuthenticityTokenProtection.token`
@@ -29,15 +33,20 @@ module RepecwpHanami
       # the one its `#accepts?` check (inherited unchanged from
       # `Rack::Protection::AuthenticityToken`) validates against.
       #
-      # @param path [String] the `/auth/:provider` path this token is for
-      # @param verb [Symbol] the HTTP method the form will use
+      # @param path [String, nil] the `/auth/:provider` path this token is
+      #   scoped to, or nil for a page-wide token good for any path/verb
+      #   (the same global token Rails' own `csrf_meta_tags` embeds once
+      #   per page, read by rails-ujs, rather than a one-off per link) —
+      #   see the meta tag in app/templates/layouts/app.html.erb
+      # @param verb [Symbol] the HTTP method the form will use (ignored
+      #   when `path` is nil)
       # @param session [Hash] defaults to the bare `session` this module's
       #   including class resolves (e.g. a template's `Scope`, which
       #   delegates it to `Context`); pass explicitly from callers, such as
       #   a {RepecwpHanami::View} exposure, that don't themselves resolve
       #   `session`
-      # @return [String] the masked, per-session, per-form token
-      def omniauth_authenticity_token(path, verb: :post, session: self.session)
+      # @return [String] the masked, per-session token
+      def omniauth_authenticity_token(path = nil, verb: :post, session: self.session)
         Rack::Protection::AuthenticityToken.token(session, path:, method: verb)
       end
 

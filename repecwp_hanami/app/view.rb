@@ -62,14 +62,32 @@ module RepecwpHanami
     # case), so the template never has to conditionally include it
     # either — Vue simply omits a `null`-bound attribute.
     #
+    # No CSRF token on this href (contrast an earlier version of this
+    # exposure, which embedded a per-form token in the query string) — see
+    # {#csrf_meta_token} below; the layout's click handler attaches it to
+    # every generated form, this link included.
+    #
     # @return [Hash{name: String, href: String, method: String, nil => nil}]
-    expose :login_menu_item, layout: true do |current_user, context:|
+    expose :login_menu_item, layout: true do |current_user|
       if current_user
         {name: "Logout #{current_user.uid}", href: "/logout", method: nil}
       else
-        token = omniauth_authenticity_token("/auth/entra_id", session: context.session)
-        {name: "Login", href: "/auth/entra_id?authenticity_token=#{token}", method: "post"}
+        {name: "Login", href: "/auth/entra_id", method: "post"}
       end
+    end
+
+    # The page-wide CSRF token, rendered once into a `<meta
+    # name="csrf-token">` tag (app/templates/layouts/app.html.erb) and read
+    # from there by the click handler for every `data-method` link it
+    # resubmits as a POST — the same meta-tag-plus-rails-ujs shape a real
+    # Rails app uses, rather than a token baked into one specific link's
+    # href. A global token (no `path`/`verb` scoping — see
+    # {RepecwpHanami::Views::Helpers#omniauth_authenticity_token}) so it's
+    # valid for any POST, not just `/auth/entra_id`.
+    #
+    # @return [String]
+    expose :csrf_meta_token, layout: true do |context:|
+      omniauth_authenticity_token(session: context.session)
     end
 
     # Ported from the rails-to-hanami skill's jbuilder/JSON pattern (§6),

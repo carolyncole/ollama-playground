@@ -3,6 +3,11 @@
 <head>
   <title><%= content_for(:title) || "Repec" %></title>
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <%# Same role as Rails' own `csrf_meta_tags`: a page-wide CSRF token,
+      read by the click handler below (our rails-ujs equivalent) and
+      attached to every generated POST form -- see app/view.rb's
+      `csrf_meta_token` exposure and app/views/helpers.rb. %>
+  <meta name="csrf-token" content="<%= csrf_meta_token %>">
 
   <%# Local CSS (ported from Rails' app/assets, a Sprockets asset
       pipeline) isn't wired up yet -- this app was generated with
@@ -59,11 +64,14 @@
 
     // Minimal stand-in for rails-ujs, which the ported `data-method`/
     // `data-confirm` link attributes (e.g. the Destroy links in
-    // app/templates/papers/{index,edit}.html.erb) depend on: Rails itself
-    // intercepts the click, shows the confirm dialog, then resubmits the
-    // link as a method-overridden form post. This is the same technique,
-    // just without pulling in the whole rails-ujs library for one
-    // behavior.
+    // app/templates/papers/{index,edit}.html.erb, and the Login link in
+    // shared/_menu.html.erb) depend on: Rails itself intercepts the
+    // click, shows the confirm dialog, then resubmits the link as a
+    // method-overridden form post, with the CSRF token rails-ujs reads
+    // off the page's own `<meta name="csrf-token">` tag (set by Rails'
+    // `csrf_meta_tags`) attached as a hidden field. This is the same
+    // technique, just without pulling in the whole rails-ujs library for
+    // one behavior.
     document.addEventListener("click", (event) => {
       const link = event.target.closest("a[data-method]");
       if (!link) return;
@@ -81,6 +89,15 @@
       methodInput.name = "_method";
       methodInput.value = link.dataset.method;
       form.appendChild(methodInput);
+
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+      if (csrfToken) {
+        const tokenInput = document.createElement("input");
+        tokenInput.type = "hidden";
+        tokenInput.name = "authenticity_token";
+        tokenInput.value = csrfToken;
+        form.appendChild(tokenInput);
+      }
 
       document.body.appendChild(form);
       form.submit();
