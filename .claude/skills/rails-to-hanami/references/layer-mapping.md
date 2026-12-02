@@ -260,10 +260,19 @@ end
 ```
 "Login" is often just a link to the OmniAuth middleware path (`/auth/entra_id`) — you may not need a `session/new` action at all if there's no local login form, only SSO.
 
-**The Login link needs a real CSRF token, or it will always be denied.** OmniAuth 2.x's request phase (`/auth/:provider`) is guarded by `OmniAuth::AuthenticityTokenProtection` — a `rack-protection`-based check enabled by default, independent of anything Rails-specific, and independent of `OmniAuth.config.allowed_request_methods` (which separately defaults to `%i[post]`, so the link/form must POST in the first place). A real Rails app satisfies this invisibly: its `link_to ..., method: :post` / `button_to` goes through Rails' own CSRF meta tag + the `omniauth-rails_csrf_protection` gem (installed in virtually every modern Rails+OmniAuth app for exactly this reason), which auto-embeds a valid token. Porting the link literally — a bare `<a href="/auth/entra_id" data-method="post">`, resubmitted as a plain POST by whatever rails-ujs-equivalent click handler you built (Hanami has no rails-ujs of its own either; a `data-method` link needs one, same as any other Rails-style non-GET link ported this way) — carries **no token at all**, and is unconditionally denied with `OmniAuth::AuthenticityError`, every single time, regardless of credentials. This isn't a config mistake to debug around; it's a layer the port is missing and has to add by hand. Generate the token server-side and embed it in the link:
+**The Login link needs a real CSRF token, or it will always be denied.** OmniAuth 2.x's request phase (`/auth/:provider`) is guarded by `OmniAuth::AuthenticityTokenProtection` — a `rack-protection`-based check enabled by default, independent of anything Rails-specific, and independent of `OmniAuth.config.allowed_request_methods` (which separately defaults to `%i[post]`, so the link/form must POST in the first place). A real Rails app satisfies this invisibly: its `link_to ..., method: :post` / `button_to` goes through Rails' own `csrf_meta_tags` (a page-wide `<meta name="csrf-token">`) + rails-ujs, which reads that meta tag and attaches the token as a hidden field to every form it generates — plus the `omniauth-rails_csrf_protection` gem (installed in virtually every modern Rails+OmniAuth app) specifically for the OmniAuth request-phase link. Porting the link literally — a bare `<a href="/auth/entra_id" data-method="post">`, resubmitted as a plain POST by whatever rails-ujs-equivalent click handler you built (Hanami has no rails-ujs of its own either; a `data-method` link needs one, same as any other Rails-style non-GET link ported this way) — carries **no token at all**, and is unconditionally denied with `OmniAuth::AuthenticityError`, every single time, regardless of credentials. This isn't a config mistake to debug around; it's a layer the port is missing and has to add by hand.
+
+Reproduce the same meta-tag-plus-rails-ujs shape, not a token baked into one specific link's href — a per-link query-string token works for OmniAuth's own check (it also accepts per-form tokens), but it's a dead end the moment any other `data-method` link on the site needs the same protection, and it's the one part of the URL a referrer header or browser history would otherwise leak. One global, page-wide token instead:
 ```ruby
-# app/views/helpers.rb — exposed to every template via Context
-def omniauth_authenticity_token(path, verb: :post)
+# app/views/helpers.rb — mixed into both the view Context (for bare
+# template calls) and the base View (for exposures, which need `session`
+# passed explicitly — see below)
+def omniauth_authenticity_token(path = nil, verb: :post, session: self.session)
+  # `path: nil` (the default) builds a *global* token, good for any
+  # path/verb on the session — the same single token real Rails embeds
+  # once per page. Pass `path`/`verb` explicitly only if you want a
+  # token scoped to one specific form instead.
+  #
   # NOT `OmniAuth::AuthenticityTokenProtection.token(...)` — that inherited
   # class method calls `new(nil)`, and AuthenticityTokenProtection's own
   # `#initialize(options = {})` treats that lone positional arg as
@@ -275,11 +284,27 @@ def omniauth_authenticity_token(path, verb: :post)
 end
 ```
 ```erb
-<%# a data-method click handler re-POSTs this href, token included %>
-<a href="/auth/entra_id?authenticity_token=<%= omniauth_authenticity_token("/auth/entra_id") %>"
-   data-method="post">Login</a>
+<%# layout <head> — rendered once per page, same as Rails' csrf_meta_tags %>
+<meta name="csrf-token" content="<%= omniauth_authenticity_token %>">
 ```
-(A Base64-urlsafe token never contains `&`, `"`, `'`, `<`, or `>`, so it's safe to splice straight into an href or a JS-object-literal string — no extra escaping needed.) `session` here is whatever your view `Context` already exposes (`Hanami::Extensions::View::Context#session` reads `request.session` — see §15); the token is per-session, so it only needs computing wherever the link itself renders, not threaded through every action.
+```erb
+<%# the Login link itself needs nothing special now — just a normal
+    data-method link, same as any other %>
+<a href="/auth/entra_id" data-method="post">Login</a>
+```
+```js
+// the data-method click handler (rails-ujs stand-in), building the
+// resubmitted form — attach the meta tag's token the same way rails-ujs does
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+if (csrfToken) {
+  const tokenInput = document.createElement("input");
+  tokenInput.type = "hidden";
+  tokenInput.name = "authenticity_token";
+  tokenInput.value = csrfToken;
+  form.appendChild(tokenInput);
+}
+```
+`session` here is whatever your view `Context` already exposes (`Hanami::Extensions::View::Context#session` reads `request.session` — see §15) — but a `Hanami::View` exposure block's `self` is the View instance, not the Context, and `Views::Helpers` is mixed into `Hanami::View::Scope` (for templates), not `Context`, so an exposure can't resolve a bare `session` call the way a template can. Pass it explicitly from the exposure instead (`omniauth_authenticity_token(session: context.session)`), which is exactly why the helper above takes `session:` as a keyword with a `self.session`-calling default rather than always resolving it implicitly. The token itself is per-session, so it only needs computing once per page render, not threaded through every action.
 
 **Give OmniAuth's own failure redirect somewhere to land.** Any strategy failure — this CSRF denial, a rejected real login, a provider timeout — funnels through `OmniAuth.config.on_failure`, whose default (`OmniAuth::FailureEndpoint`) redirects to `/auth/failure`. A bare `hanami new` app has no route there, so with nothing else in the picture that 302 just 404s. Add one:
 ```ruby
