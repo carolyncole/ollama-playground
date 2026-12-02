@@ -1,6 +1,6 @@
 # Layer-by-layer mapping, with real before/after code
 
-All snippets below are lightly adapted from an actual completed migration (`pulibrary/orcid_princeton` → `pulibrary/orcid_princeton_hanami`), not invented for illustration. Where a Rails snippet is shown, it's the literal code that was ported; where only Hanami is shown, the Rails equivalent was materially the same shape (e.g. rake task bodies). §§13-15, and the Login-link CSRF/failure-route material partway through §4, are the exception — that first migration's PR history never had to show them (sessions, static assets, and the `hanami` CLI itself were already set up long before the PRs this skill was built from, and its own OmniAuth login flow was never actually clicked through end to end by a real browser in CI), so that material comes from separately porting a second, much simpler Rails app's one CRUD resource (plus a real SSO login) all the way through on Hanami 3 and writing down what broke.
+All snippets below are lightly adapted from an actual completed migration (`pulibrary/orcid_princeton` → `pulibrary/orcid_princeton_hanami`), not invented for illustration. Where a Rails snippet is shown, it's the literal code that was ported; where only Hanami is shown, the Rails equivalent was materially the same shape (e.g. rake task bodies). §§13-16, and the Login-link CSRF/failure-route material partway through §4, are the exception — that first migration's PR history never had to show them (sessions, static assets, and the `hanami` CLI itself were already set up long before the PRs this skill was built from, and its own OmniAuth login flow was never actually clicked through end to end by a real browser in CI, and its actions' `params do` schemas were never actually enforced against invalid input), so that material comes from separately porting a second, much simpler Rails app's one CRUD resource (plus a real SSO login, plus real params validation) all the way through on Hanami 3 and writing down what broke.
 
 ## Table of contents
 1. Directory structure
@@ -18,6 +18,7 @@ All snippets below are lightly adapted from an actual completed migration (`puli
 13. CLI tooling: `hanami generate`, and what it doesn't scaffold for you
 14. Serving static files without `hanami-assets`
 15. Sessions and flash — not automatic
+16. `params do ... end` — declaring a schema doesn't enforce it
 
 ---
 
@@ -165,7 +166,7 @@ end
 ```
 Key differences from a Rails controller action:
 - **`include Deps[...]`** (dry-system container) makes every collaborator explicit instead of calling `User.find` / a global constant directly.
-- **`params do ... end`** is a built-in `dry-schema` validation, replacing Rails strong params.
+- **`params do ... end`** is a built-in `dry-schema` validation, replacing Rails strong params. Declaring the schema alone does *not* reject a bad request by itself — see §16 for the one-line hook that actually makes it bite, and for how to decide which fields to mark `required` when the Rails app being ported had no model-level presence validations to copy.
 - **One class per action** means what used to be `before_action :set_user, only: [:show]` is just... the body of the one `handle` method that needs it.
 - **`response.render(view, format:)`** is explicit — this is how one action serves multiple formats (§6).
 
@@ -655,3 +656,60 @@ ArgumentError: invalid secret: 51, must be >=64
 setting :session_secret, default: "<64+ byte dev-only string>", constructor: Types::String
 ```
 A long, boring, committed dev default is fine for a toy/demo app (same spirit as a committed `DATABASE_URL` for sqlite) — override via the `SESSION_SECRET` env var for anything that leaves your laptop.
+
+---
+
+## 16. `params do ... end` — declaring a schema doesn't enforce it
+
+`include Validatable if defined?(Validatable)` is auto-mixed into `Hanami::Action` the moment `dry-validation` is on the Gemfile (already true for any app generated with `hanami new`, no extra gem needed). Writing `params do ... end` in an action builds a real `Dry::Validation::Contract` and makes `request.params` run through it — `request.params[:id]` comes back as an actual coerced `Integer`, `request.params.errors`/`#valid?`/`#error_messages` all work — but **nothing rejects the request automatically just because the contract fails.** An action with an invalid `params do` schema and no other guard will happily run `handle` anyway, with `request.params[:some_required_field]` simply absent. Rails' strong params (`params.require(:book).permit(...)`) raises on its own; `dry-validation` here does not — you have to wire the check yourself.
+
+Do it once, on the app-wide base `Action`, not per-action:
+```ruby
+class Action < Bookshelf::Action
+  before :current_user
+  before :reject_invalid_params
+
+  def reject_invalid_params(request, response)
+    return if request.params.valid?
+
+    halt 422, request.params.error_messages.join(", ")
+  end
+end
+```
+This is safe to call unconditionally: `halt` works correctly from inside a `before` hook (it short-circuits the same `catch :halt` block that wraps both the before-chain and `handle`), and an action with no `params do` block at all gets a contract-free `Params` object whose `errors` is always empty — `valid?` is always `true` — so the hook is a complete no-op for those. Every action gets validation enforcement for free the moment it declares a schema; none has to opt in individually.
+
+**Deciding which fields are `required`: don't guess, and don't assume "the DB column" or "the Rails model" tells you.** A Rails app ported here frequently has zero `NOT NULL` business columns and zero `validates :presence` declarations — nothing in the source to mechanically copy. Check both before deciding:
+- Read every migration for real `NOT NULL` constraints on non-timestamp columns.
+- Read the model for `validates ... presence: true`.
+
+If neither exists, "which fields are required" is a genuine product decision, not a technical one — ask the user rather than picking an arbitrary rule. A reasonable default to propose, if asked to recommend one: require only the field(s) that give a record its *identity* (the field a human would call "the name of this thing" — a handle, a title, a name), leave everything else optional/`.maybe(:type)` matching current DB nullability. But confirm it; don't ship a guess silently.
+
+**Whatever you land on, reconcile it against the existing test suite before shipping it — tests encode real, already-depended-on behavior that a presence-validation guess can silently break.** Grep specs for the resource before finalizing which fields are required: a spec that already creates a record while omitting a field you were about to mark `required(...)` is a stronger signal than any rule of thumb, and wins. (This surfaced for real porting Papers: a proposed rule would have required `series_id`, but an existing, already-passing spec created series-less papers by design — `series_id` stayed optional.)
+
+**Update actions are a separate case from Create — don't re-require Create's identity fields on every PATCH.** If the existing spec suite only ever submits the one field being changed (`{"book" => {"title" => "Renamed"}}`, no `:author`), that's a true partial update — the contract should require only `:id` (plus the wrapper hash's bare presence), with every nested field `optional`, never re-requiring whatever Create required:
+```ruby
+# Create
+params do
+  required(:book).hash do
+    required(:title).filled(:string)
+    optional(:author).maybe(:string)
+  end
+end
+
+# Update — same fields, but nothing besides :id is required
+params do
+  required(:id).filled(:integer)
+  required(:book).hash do
+    optional(:title).maybe(:string)
+    optional(:author).maybe(:string)
+  end
+end
+```
+
+**Coercion gotchas worth knowing before they surprise you** (verified by reading `dry-types`/`dry-schema` source directly, not assumed):
+- `.maybe(:type)` means "`nil` or `type`" — and `Dry::Types::Coercions::Params` treats an **empty string the same as `nil`**, so every blank optional field — including a `.maybe(:string)` one — comes back as `nil`, never `""`. Grep the existing spec suite for `eq("")` assertions on an optional field before relying on this; if none exist (the usual case — Rails controllers rarely distinguish blank-string from nil either), it's a safe, free behavior improvement, not a regression.
+- `.maybe(:bool)` accepts the same string set Rails' own checkbox convention produces (`"true"`/`"false"`, plus `"1"`/`"0"`/`"on"`/`"yes"` etc. — see `dry-types`' `TRUE_VALUES`/`FALSE_VALUES`) — no need to keep a hand-rolled `attributes[:flag] == "true"` coercion in the action body once the schema declares the field `:bool`.
+- A non-integer value against `.filled(:integer)` (a route `:id`, a `:foreign_key_id`) raises a clean validation error — surfaced as a 422 through the hook above — instead of either crashing deep in a repo query or silently miscoercing. This replaces any hand-written `request.params[:id].to_i` the action used to do, which would have silently turned a garbage id into `0` rather than reporting the bad input.
+- Once a schema is in place, delete the manual coercion code it replaces (`.to_i`, `== "true"`) — leaving both is dead, confusing duplication, not defense in depth.
+
+**Test it like any other behavior change**, not just by eyeballing the contract: add a spec per resource asserting a request missing a required field gets a 422 and creates nothing, and a spec asserting a non-integer `:id`/foreign-key gets a 422 instead of whatever used to happen (a crash, or a silent `0`). A quick throwaway spec exercising the handful of edge cases (missing required field, bad `:id` type, a legitimate partial update still working) before writing the permanent ones is a fast way to catch a wrong `required`/`optional` call before it's load-bearing.
