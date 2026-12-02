@@ -8,6 +8,9 @@
   <%= javascript_tag "https://unpkg.com/lux-design-system@5.6.3/dist/lux-styleguidist.iife.js" %>
   <%= javascript_tag "app", "data-turbo-track": "reload" %>
   <%= csrf_meta_tags&.html_safe %>
+  <!-- Plain static file (public/login-link.js), not part of the esbuild bundle above --
+       see that file for why. -->
+  <script src="/login-link.js"></script>
   <%= favicon_tag %>
 </head>
 <body>

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "hanami"
+require "hanami/action/csrf_protection"
 require "omniauth"
 require "omniauth-entra-id"
 
@@ -25,17 +26,27 @@ module RepecwpHanami
     end
 
     # OmniAuth always guards the initiation request with a CSRF check (there's no way to turn
-    # it off, only to reconfigure it) -- by default against a `session[:csrf]` token nothing
-    # in this app ever sets. Point it at the same session key/request param Hanami's own CSRF
-    # token machinery already uses (`Hanami::Action::CSRFProtection::CSRF_TOKEN`, i.e.
-    # `:_csrf_token` -- coincidentally the same key the Rails app's initializer uses, since
-    # Rails' own default CSRF session key is also `:_csrf_token`). `RepecwpHanami::Action`
-    # ensures a token is always present in session; the layout's `csrf_meta_tags` renders it;
-    # the "Login" link's `[data-method]` handler in app.js reads it back out and submits it.
-    OmniAuth.config.request_validation_phase = OmniAuth::AuthenticityTokenProtection.new(
-      key: :_csrf_token,
-      authenticity_param: "_csrf_token"
-    )
+    # it off, only to reconfigure it). `config.actions.csrf_protection` defaults to true
+    # whenever sessions are enabled (true here), which already gives every action in this app
+    # its own CSRF verification (`Hanami::Action::CSRFProtection`) -- a plain hex token
+    # (`session[:_csrf_token]`), compared with a raw `Rack::Utils.secure_compare`. OmniAuth's
+    # *default* validation (`OmniAuth::AuthenticityTokenProtection`) instead expects a
+    # base64-encoded, masked token (`Rack::Protection::AuthenticityToken`'s own scheme) and
+    # rejects Hanami's hex token as malformed no matter what it's compared against -- so this
+    # replaces it with the same simple comparison Hanami's own CSRF check uses, against the
+    # very same session key, so the one token (rendered into `csrf_meta_tags` by the layout,
+    # and read back out by the "Login" link's `[data-method]` handler in app.js) satisfies
+    # both.
+    OmniAuth.config.request_validation_phase = lambda do |env|
+      request = Rack::Request.new(env)
+      session = env["rack.session"] || {}
+      expected = session[Hanami::Action::CSRFProtection::CSRF_TOKEN]
+      submitted = request.params["_csrf_token"] || request.get_header("HTTP_X_CSRF_TOKEN")
+
+      unless expected && submitted && Rack::Utils.secure_compare(expected, submitted)
+        raise OmniAuth::AuthenticityError, "Forbidden"
+      end
+    end
 
     # By default, OmniAuth re-raises any auth failure (including the CSRF check above)
     # instead of rendering `/auth/failure` whenever `ENV["RACK_ENV"] == "development"`.

@@ -3,6 +3,7 @@ log/*
 public/*
 !public/404.html
 !public/500.html
+!public/login-link.js
 node_modules/
 db/*.sqlite
 spec/examples.txt
