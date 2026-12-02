@@ -1,6 +1,6 @@
 # Layer-by-layer mapping, with real before/after code
 
-All snippets below are lightly adapted from an actual completed migration (`pulibrary/orcid_princeton` → `pulibrary/orcid_princeton_hanami`), not invented for illustration. Where a Rails snippet is shown, it's the literal code that was ported; where only Hanami is shown, the Rails equivalent was materially the same shape (e.g. rake task bodies). §§13-15 are the exception — that migration's PR history never had to show them (sessions, static assets, and the `hanami` CLI itself were already set up long before the PRs this skill was built from), so those three sections come from separately porting a second, much simpler Rails app's one CRUD resource all the way through on Hanami 3 and writing down what broke.
+All snippets below are lightly adapted from an actual completed migration (`pulibrary/orcid_princeton` → `pulibrary/orcid_princeton_hanami`), not invented for illustration. Where a Rails snippet is shown, it's the literal code that was ported; where only Hanami is shown, the Rails equivalent was materially the same shape (e.g. rake task bodies). §§13-15, and the Login-link CSRF/failure-route material partway through §4, are the exception — that first migration's PR history never had to show them (sessions, static assets, and the `hanami` CLI itself were already set up long before the PRs this skill was built from, and its own OmniAuth login flow was never actually clicked through end to end by a real browser in CI), so that material comes from separately porting a second, much simpler Rails app's one CRUD resource (plus a real SSO login) all the way through on Hanami 3 and writing down what broke.
 
 ## Table of contents
 1. Directory structure
@@ -259,6 +259,43 @@ class Destroy < OrcidPrinceton::Action
 end
 ```
 "Login" is often just a link to the OmniAuth middleware path (`/auth/entra_id`) — you may not need a `session/new` action at all if there's no local login form, only SSO.
+
+**The Login link needs a real CSRF token, or it will always be denied.** OmniAuth 2.x's request phase (`/auth/:provider`) is guarded by `OmniAuth::AuthenticityTokenProtection` — a `rack-protection`-based check enabled by default, independent of anything Rails-specific, and independent of `OmniAuth.config.allowed_request_methods` (which separately defaults to `%i[post]`, so the link/form must POST in the first place). A real Rails app satisfies this invisibly: its `link_to ..., method: :post` / `button_to` goes through Rails' own CSRF meta tag + the `omniauth-rails_csrf_protection` gem (installed in virtually every modern Rails+OmniAuth app for exactly this reason), which auto-embeds a valid token. Porting the link literally — a bare `<a href="/auth/entra_id" data-method="post">`, resubmitted as a plain POST by whatever rails-ujs-equivalent click handler you built (Hanami has no rails-ujs of its own either; a `data-method` link needs one, same as any other Rails-style non-GET link ported this way) — carries **no token at all**, and is unconditionally denied with `OmniAuth::AuthenticityError`, every single time, regardless of credentials. This isn't a config mistake to debug around; it's a layer the port is missing and has to add by hand. Generate the token server-side and embed it in the link:
+```ruby
+# app/views/helpers.rb — exposed to every template via Context
+def omniauth_authenticity_token(path, verb: :post)
+  # NOT `OmniAuth::AuthenticityTokenProtection.token(...)` — that inherited
+  # class method calls `new(nil)`, and AuthenticityTokenProtection's own
+  # `#initialize(options = {})` treats that lone positional arg as
+  # `options`, not `app`; `super(nil, nil)` then crashes merging `nil`
+  # into the default options. Call the plain Rack::Protection class
+  # instead — same `key`/`authenticity_param` defaults, so the token
+  # is accepted either way.
+  Rack::Protection::AuthenticityToken.token(session, path:, method: verb)
+end
+```
+```erb
+<%# a data-method click handler re-POSTs this href, token included %>
+<a href="/auth/entra_id?authenticity_token=<%= omniauth_authenticity_token("/auth/entra_id") %>"
+   data-method="post">Login</a>
+```
+(A Base64-urlsafe token never contains `&`, `"`, `'`, `<`, or `>`, so it's safe to splice straight into an href or a JS-object-literal string — no extra escaping needed.) `session` here is whatever your view `Context` already exposes (`Hanami::Extensions::View::Context#session` reads `request.session` — see §15); the token is per-session, so it only needs computing wherever the link itself renders, not threaded through every action.
+
+**Give OmniAuth's own failure redirect somewhere to land.** Any strategy failure — this CSRF denial, a rejected real login, a provider timeout — funnels through `OmniAuth.config.on_failure`, whose default (`OmniAuth::FailureEndpoint`) redirects to `/auth/failure`. A bare `hanami new` app has no route there, so with nothing else in the picture that 302 just 404s. Add one:
+```ruby
+# config/routes.rb
+get "/auth/failure", to: "omniauth_callbacks.failure"
+```
+```ruby
+# app/actions/omniauth_callbacks/failure.rb
+class Failure < YourApp::Action
+  def handle(request, response)
+    response.flash[:notice] = "Could not authenticate you: \"#{request.params[:message]}\"."
+    response.redirect_to("/")
+  end
+end
+```
+Worth knowing while debugging this class of issue: `OmniAuth::FailureEndpoint` only redirects to `/auth/failure` when `ENV['RACK_ENV']` is *not* `"development"` — otherwise it re-raises the original error as a raw crash instead (`raise_out!`). A plain in-process request spec (`Rack::Test` calling the Rack app directly, `RACK_ENV` left unset) exercises the graceful redirect; an actual spawned server — `rackup`/`puma`, including a JS-capable Capybara driver's own embedded server — defaults `RACK_ENV` to `"development"` and will hit the raw-crash path instead for the exact same failure. **Test the real click through a `js: true` system spec, not only a request spec** — the failure mode (a 404 vs. a raw 500) depends entirely on which kind of process is serving the request, not on anything the port did differently, so a request-spec-only pass can hide this.
 
 **Mistake to skip, not repeat**: an early cut of this migration put the `current_user` lookup in the View `Context` class, keyed off a value stashed in the session, and re-looked-it-up from the repo on every template render. That was wrong — it means the view layer talks to the database. The fix: do the lookup exactly once, in a `before :current_user` hook on the base `Action`, and hand the already-loaded struct to the view via `expose`/`response[:current_user]`. Do it this way from the start.
 
