@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "hanami"
+require "omniauth"
+require "omniauth-entra-id"
 
 module RepecwpHanami
   class App < Hanami::App
@@ -9,6 +11,38 @@ module RepecwpHanami
       secret: settings.session_secret,
       expire_after: 60 * 60 * 24 * 365
     }
+
+    # Princeton sign-in, ported from the Rails app's `config/initializers/omniauth.rb`. This
+    # middleware intercepts `POST /auth/entra_id` itself (it sits in front of the router, same
+    # as in Rails) and redirects to Microsoft's OAuth endpoint; the round trip finishes at
+    # `omniauth_callbacks.entra_id` (see config/routes.rb).
+    config.middleware.use OmniAuth::Builder do
+      provider :entra_id, {
+        client_id: ENV["ENTRA_CLIENT_ID"],
+        client_secret: ENV["ENTRA_CLIENT_SECRET"],
+        tenant_id: ENV["ENTRA_TENANT_ID"]
+      }
+    end
+
+    # OmniAuth always guards the initiation request with a CSRF check (there's no way to turn
+    # it off, only to reconfigure it) -- by default against a `session[:csrf]` token nothing
+    # in this app ever sets. Point it at the same session key/request param Hanami's own CSRF
+    # token machinery already uses (`Hanami::Action::CSRFProtection::CSRF_TOKEN`, i.e.
+    # `:_csrf_token` -- coincidentally the same key the Rails app's initializer uses, since
+    # Rails' own default CSRF session key is also `:_csrf_token`). `RepecwpHanami::Action`
+    # ensures a token is always present in session; the layout's `csrf_meta_tags` renders it;
+    # the "Login" link's `[data-method]` handler in app.js reads it back out and submits it.
+    OmniAuth.config.request_validation_phase = OmniAuth::AuthenticityTokenProtection.new(
+      key: :_csrf_token,
+      authenticity_param: "_csrf_token"
+    )
+
+    # By default, OmniAuth re-raises any auth failure (including the CSRF check above)
+    # instead of rendering `/auth/failure` whenever `ENV["RACK_ENV"] == "development"`.
+    # Capybara's own Puma server (booted for `js: true` feature specs) sets that env var as a
+    # side effect and never unsets it, which would otherwise make failures behave
+    # differently depending on what ran earlier in the same test process. Always redirect.
+    OmniAuth.config.failure_raise_out_environments = []
 
     # The layout loads Vue and lux-design-system from unpkg.com (ported as-is from the
     # Rails app's layout), so the default `script_src 'self'` needs to allow it too.

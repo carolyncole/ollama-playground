@@ -13,10 +13,10 @@ module RepecwpHanami
       # carries those locals, dropping other exposures. Context methods, unlike exposures,
       # stay reachable from every template and partial in the render tree.
       def current_user
-        user_id = session[:user_id]
-        return nil unless user_id
+        omniauth = session[:omniauth]
+        return nil unless omniauth
 
-        user_repo.get(user_id)
+        user_repo.from_omniauth(omniauth["provider"], omniauth["uid"])
       rescue ROM::TupleCountMismatchError
         nil
       end

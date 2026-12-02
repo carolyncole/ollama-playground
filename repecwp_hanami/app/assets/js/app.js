@@ -24,6 +24,37 @@ document.addEventListener("click", (event) => {
   }
 });
 
+// Same idea, for the "Login" link lux-menu-bar renders as `<a href="/auth/entra_id"
+// data-method="post">` (from `method: 'post'` in pul-assets/_menu.html.erb): a plain click
+// would navigate there with GET, which OmniAuth's request phase rejects by default
+// (`allowed_request_methods` is `[:post]` only) -- so this builds and submits a hidden form
+// instead, the same way rails-ujs would have, including the CSRF token rails-ujs would have
+// read from the very same meta tags (see `ensure_csrf_token` in app/action.rb and
+// `OmniAuth.config.request_validation_phase` in config/app.rb).
+document.addEventListener("click", (event) => {
+  const trigger = event.target.closest("a[data-method]");
+  if (!trigger) return;
+
+  event.preventDefault();
+  const form = document.createElement("form");
+  form.method = trigger.dataset.method;
+  form.action = trigger.getAttribute("href");
+  form.hidden = true;
+
+  const csrfParam = document.querySelector('meta[name="csrf-param"]')?.content;
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+  if (csrfParam && csrfToken) {
+    const tokenField = document.createElement("input");
+    tokenField.type = "hidden";
+    tokenField.name = csrfParam;
+    tokenField.value = csrfToken;
+    form.appendChild(tokenField);
+  }
+
+  document.body.appendChild(form);
+  form.submit();
+});
+
 function boot() {
   const { createApp } = Vue;
   createApp().use(Lux.default).mount("#app");

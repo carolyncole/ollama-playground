@@ -23,6 +23,12 @@ module RepecwpHanami
     get "/priarch.rdf", to: "archives.rdf", as: :priarch
     get "/priseri.rdf", to: "series.rdf", as: :priseri
 
+    # OmniAuth: `POST /auth/entra_id` itself is handled by the `OmniAuth::Builder` middleware
+    # (config/app.rb), never reaching the router. Only the callback and logout need routes,
+    # matching the Rails app's own `config/routes.rb`.
+    get "/auth/entra_id/callback", to: "omniauth_callbacks.entra_id"
+    get "/logout", to: "logout.logout"
+
     # Test-only backdoor so feature specs can sign in without a real OmniAuth round trip,
     # mirroring the Rails spec helper's `sign_in` (which stubs `session[:omniauth]` directly).
     get "/test/sign_in", to: "test_support.sign_in" if Hanami.env?(:test)

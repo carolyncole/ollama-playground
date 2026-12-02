@@ -10,6 +10,14 @@ module RepecwpHanami
       # @return [Array<RepecwpHanami::Structs::User>] every user
       def all = users.to_a
 
+      # Looks up the user matching an OmniAuth identity. Ports `User.from_omniauth` from the
+      # Rails app's `app/models/user.rb`.
+      #
+      # @param provider [String] e.g. "entra_id"
+      # @param uid [String]
+      # @return [RepecwpHanami::Structs::User, nil] the matching user, or nil if none exists
+      def from_omniauth(provider, uid) = users.where(provider:, uid:).one
+
       # @param attributes [Hash] user attributes (see the `users` schema)
       # @return [RepecwpHanami::Structs::User] the newly created user
       def create(attributes)
