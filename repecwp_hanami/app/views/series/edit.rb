@@ -14,12 +14,11 @@ module RepecwpHanami
         # @raise [ROM::TupleCountMismatchError] if no series has that id
         expose(:series) { |id:| series_repo.get(id.to_i) }
 
-        # See {Archives::Edit} re: these three — always `true`/the update
-        # path here, since a series reaching this view is by definition
-        # persisted.
+        # See {Archives::Edit} re: these three — always `"patch"` here,
+        # since a series reaching this view is by definition persisted.
         #
-        # @return [Boolean]
-        expose(:"persisted?") { true }
+        # @return ["patch"]
+        expose(:form_method) { "patch" }
 
         # @return [String]
         expose(:form_action) { |series| "/series/#{series.id}" }

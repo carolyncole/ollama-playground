@@ -23,8 +23,8 @@ module RepecwpHanami
 
         # See {Archives::New} re: these three.
         #
-        # @return [Boolean]
-        expose(:"persisted?") { |series| !series.id.nil? }
+        # @return ["post", "patch"]
+        expose(:form_method) { |series| series.id.nil? ? "post" : "patch" }
 
         # @return [String]
         expose(:form_action) { |series| series.id.nil? ? "/series" : "/series/#{series.id}" }

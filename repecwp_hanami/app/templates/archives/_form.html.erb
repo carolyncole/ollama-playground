@@ -1,28 +1,26 @@
-<form action="<%= form_action %>" method="post">
-  <% if persisted? %><input type="hidden" name="_method" value="patch"><% end %>
-
+<%= form_for("archive", form_action, method: form_method) do |f| %>
   <div class="form-group">
-    <label for="archive_handle">Handle</label>
-    <input type="text" name="archive[handle]" id="archive_handle" placeholder="Handle" value="<%= archive.handle %>">
+    <%= f.label("handle") %>
+    <%= f.text_field("handle", placeholder: "Handle") %>
   </div>
   <div class="form-group">
-    <label for="archive_name">Name</label>
-    <input type="text" name="archive[name]" id="archive_name" placeholder="Name" value="<%= archive.name %>">
+    <%= f.label("name") %>
+    <%= f.text_field("name", placeholder: "Name") %>
   </div>
   <div class="form-group">
-    <label for="archive_maintainer_email">Maintainer email</label>
-    <input type="text" name="archive[maintainer_email]" id="archive_maintainer_email" placeholder="Maintainer Email" value="<%= archive.maintainer_email %>">
+    <%= f.label("maintainer_email") %>
+    <%= f.text_field("maintainer_email", placeholder: "Maintainer Email") %>
   </div>
   <div class="form-group">
-    <label for="archive_description">Description</label>
-    <textarea name="archive[description]" id="archive_description" placeholder="Description"><%= archive.description %></textarea>
+    <%= f.label("description") %>
+    <%= f.text_area("description", placeholder: "Description") %>
   </div>
   <div class="form-group">
-    <label for="archive_url">Url</label>
-    <input type="text" name="archive[url]" id="archive_url" placeholder="URL" value="<%= archive.url %>">
+    <%= f.label("url") %>
+    <%= f.text_field("url", placeholder: "URL") %>
   </div>
 
   <div class="form-actions">
-    <input type="submit" value="<%= submit_label %>">
+    <%= f.submit(submit_label) %>
   </div>
-</form>
+<% end %>

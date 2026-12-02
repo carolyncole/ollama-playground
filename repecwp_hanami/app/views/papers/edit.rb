@@ -17,27 +17,11 @@ module RepecwpHanami
         # @return [Array<Structs::Series>]
         expose(:all_series) { series_repo.all }
 
-        # One entry per author slot (1..5). See {New}.
+        # See {New} re: these three — always `"patch"` here, since a paper
+        # reaching this view is by definition persisted.
         #
-        # @return [Array<Hash>]
-        expose :author_fields do |paper|
-          (1..5).map do |n|
-            {
-              n:,
-              first: paper.public_send(:"author#{n}first"),
-              mid: paper.public_send(:"author#{n}mid"),
-              last: paper.public_send(:"author#{n}last"),
-              workplace: paper.public_send(:"author#{n}workplace")
-            }
-          end
-        end
-
-        # See {Archives::New} re: these three — always `true`/the update
-        # path here, since a paper reaching this view is by definition
-        # persisted.
-        #
-        # @return [Boolean]
-        expose(:"persisted?") { true }
+        # @return ["patch"]
+        expose(:form_method) { "patch" }
 
         # @return [String]
         expose(:form_action) { |paper| "/papers/#{paper.id}" }

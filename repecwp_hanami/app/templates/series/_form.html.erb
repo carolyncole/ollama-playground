@@ -1,44 +1,42 @@
-<form action="<%= form_action %>" method="post">
-  <% if persisted? %><input type="hidden" name="_method" value="patch"><% end %>
-
+<%= form_for("series", form_action, method: form_method) do |f| %>
   <div class="form-group">
-    <label for="series_name">Name</label>
-    <input type="text" name="series[name]" id="series_name" placeholder="Name" value="<%= series.name %>">
+    <%= f.label("name") %>
+    <%= f.text_field("name", placeholder: "Name") %>
   </div>
   <div class="form-group">
-    <label for="series_provider_name">Provider name</label>
-    <input type="text" name="series[provider_name]" id="series_provider_name" placeholder="Provider Name" value="<%= series.provider_name %>">
+    <%= f.label("provider_name") %>
+    <%= f.text_field("provider_name", placeholder: "Provider Name") %>
   </div>
   <div class="form-group">
-    <label for="series_provider_homepage">Provider homepage</label>
-    <input type="text" name="series[provider_homepage]" id="series_provider_homepage" placeholder="Provider Homepage" value="<%= series.provider_homepage %>">
+    <%= f.label("provider_homepage") %>
+    <%= f.text_field("provider_homepage", placeholder: "Provider Homepage") %>
   </div>
   <div class="form-group">
-    <label for="series_provider_institution">Provider institution</label>
-    <input type="text" name="series[provider_institution]" id="series_provider_institution" placeholder="Provider Institution" value="<%= series.provider_institution %>">
+    <%= f.label("provider_institution") %>
+    <%= f.text_field("provider_institution", placeholder: "Provider Institution") %>
   </div>
   <div class="form-group">
-    <label for="series_maintainer_name">Maintainer name</label>
-    <input type="text" name="series[maintainer_name]" id="series_maintainer_name" placeholder="Maintainer Name" value="<%= series.maintainer_name %>">
+    <%= f.label("maintainer_name") %>
+    <%= f.text_field("maintainer_name", placeholder: "Maintainer Name") %>
   </div>
   <div class="form-group">
-    <label for="series_maintainer_email">Maintainer email</label>
-    <input type="text" name="series[maintainer_email]" id="series_maintainer_email" placeholder="Maintainer Email" value="<%= series.maintainer_email %>">
+    <%= f.label("maintainer_email") %>
+    <%= f.text_field("maintainer_email", placeholder: "Maintainer Email") %>
   </div>
   <div class="form-group">
-    <label for="series_series_type">Series type</label>
-    <input type="text" name="series[series_type]" id="series_series_type" placeholder="Series Type" value="<%= series.series_type %>">
+    <%= f.label("series_type") %>
+    <%= f.text_field("series_type", placeholder: "Series Type") %>
   </div>
   <div class="form-group">
-    <label for="series_handle">Handle</label>
-    <input type="text" name="series[handle]" id="series_handle" placeholder="Handle" value="<%= series.handle %>">
+    <%= f.label("handle") %>
+    <%= f.text_field("handle", placeholder: "Handle") %>
   </div>
   <div class="form-group">
-    <label for="series_sectionurlid">Sectionurlid</label>
-    <input type="text" name="series[sectionurlid]" id="series_sectionurlid" placeholder="Section URL ID" value="<%= series.sectionurlid %>">
+    <%= f.label("sectionurlid") %>
+    <%= f.text_field("sectionurlid", placeholder: "Section URL ID") %>
   </div>
 
   <div class="form-actions">
-    <input type="submit" value="<%= submit_label %>">
+    <%= f.submit(submit_label) %>
   </div>
-</form>
+<% end %>

@@ -21,11 +21,14 @@ module RepecwpHanami
         # The `_form` partial (shared with {Edit}) renders a single
         # create-or-update form from these three, rather than inlining
         # Rails' `form_with`-style "is this persisted?" check and its
-        # consequences (the form's `action`, HTTP method override, and
-        # submit label) as template logic.
+        # consequences as template logic. `form_method` drives
+        # `form_for`'s own `method:` attribute, which builds the
+        # `_method`-override hidden field itself (see Hanami's
+        # `Helpers::FormHelper::FormBuilder#call`) -- no manual hidden
+        # field needed.
         #
-        # @return [Boolean]
-        expose(:"persisted?") { |archive| !archive.id.nil? }
+        # @return ["post", "patch"]
+        expose(:form_method) { |archive| archive.id.nil? ? "post" : "patch" }
 
         # @return [String]
         expose(:form_action) { |archive| archive.id.nil? ? "/archives" : "/archives/#{archive.id}" }

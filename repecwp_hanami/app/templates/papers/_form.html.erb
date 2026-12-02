@@ -1,74 +1,67 @@
-<form action="<%= form_action %>" method="post" class="form-horizontal">
-  <% if persisted? %><input type="hidden" name="_method" value="patch"><% end %>
-
+<%= form_for("paper", form_action, method: form_method, class: "form-horizontal") do |f| %>
   <div class="form-group">
-    <label for="paper_title" class="form-label">Title</label>
-    <input type="text" name="paper[title]" id="paper_title" placeholder="Title" value="<%= paper.title %>">
+    <%= f.label("title", class: "form-label") %>
+    <%= f.text_field("title", placeholder: "Title") %>
   </div>
   <div class="form-group">
     <span class="form-label">Author(s)</span>
-    <% author_fields.each do |f| %>
+    <% (1..5).each do |n| %>
       <div class="form-inline">
-        <label for="paper_author<%= f[:n] %>first" class="visually-hidden">Author<%= f[:n] %>first</label>
-        <input type="text" name="paper[author<%= f[:n] %>first]" id="paper_author<%= f[:n] %>first" placeholder="First Name" value="<%= f[:first] %>">
+        <%= f.label("author#{n}first", class: "visually-hidden") %>
+        <%= f.text_field("author#{n}first", placeholder: "First Name") %>
 
-        <label for="paper_author<%= f[:n] %>mid" class="visually-hidden">Author<%= f[:n] %>mid</label>
-        <input type="text" name="paper[author<%= f[:n] %>mid]" id="paper_author<%= f[:n] %>mid" placeholder="Middle Name" value="<%= f[:mid] %>">
+        <%= f.label("author#{n}mid", class: "visually-hidden") %>
+        <%= f.text_field("author#{n}mid", placeholder: "Middle Name") %>
 
-        <label for="paper_author<%= f[:n] %>last" class="visually-hidden">Author<%= f[:n] %>last</label>
-        <input type="text" name="paper[author<%= f[:n] %>last]" id="paper_author<%= f[:n] %>last" placeholder="Last Name" value="<%= f[:last] %>">
+        <%= f.label("author#{n}last", class: "visually-hidden") %>
+        <%= f.text_field("author#{n}last", placeholder: "Last Name") %>
 
-        <label for="paper_author<%= f[:n] %>workplace" class="visually-hidden">Author<%= f[:n] %>workplace</label>
-        <input type="text" name="paper[author<%= f[:n] %>workplace]" id="paper_author<%= f[:n] %>workplace" placeholder="Workplace" value="<%= f[:workplace] %>">
+        <%= f.label("author#{n}workplace", class: "visually-hidden") %>
+        <%= f.text_field("author#{n}workplace", placeholder: "Workplace") %>
       </div>
     <% end %>
   </div>
   <div class="form-group">
-    <label for="paper_abstract" class="form-label">Abstract</label><br>
-    <textarea name="paper[abstract]" id="paper_abstract" placeholder="Abstract" rows="10" cols="100"><%= paper.abstract %></textarea>
+    <%= f.label("abstract", class: "form-label") %><br>
+    <%= f.text_area("abstract", placeholder: "Abstract", rows: 10, cols: 100) %>
   </div>
   <div class="form-group">
-    <label for="paper_creationdate" class="form-label">Creationdate</label><br>
-    <input type="text" name="paper[creationdate]" id="paper_creationdate" placeholder="Creation Date" value="<%= paper.creationdate %>">
+    <%= f.label("creationdate", class: "form-label") %><br>
+    <%= f.text_field("creationdate", placeholder: "Creation Date") %>
   </div>
   <div class="form-group">
-    <label for="paper_sectionurlid" class="form-label">Sectionurlid</label><br>
-    <input type="text" name="paper[sectionurlid]" id="paper_sectionurlid" placeholder="Section URL ID" value="<%= paper.sectionurlid %>">
+    <%= f.label("sectionurlid", class: "form-label") %><br>
+    <%= f.text_field("sectionurlid", placeholder: "Section URL ID") %>
   </div>
   <div class="form-group">
-    <label for="paper_papernumber" class="form-label">Papernumber</label><br>
-    <input type="text" name="paper[papernumber]" id="paper_papernumber" placeholder="Paper Number" value="<%= paper.papernumber %>">
+    <%= f.label("papernumber", class: "form-label") %><br>
+    <%= f.text_field("papernumber", placeholder: "Paper Number") %>
   </div>
   <div class="form-group">
-    <label for="paper_url" class="form-label">Url</label><br>
-    <input type="text" name="paper[url]" id="paper_url" placeholder="URL" value="<%= paper.url %>">
+    <%= f.label("url", class: "form-label") %><br>
+    <%= f.text_field("url", placeholder: "URL") %>
   </div>
   <div class="form-group">
-    <label for="paper_filefunction" class="form-label">Filefunction</label><br>
-    <input type="text" name="paper[filefunction]" id="paper_filefunction" placeholder="File Function" value="<%= paper.filefunction %>">
+    <%= f.label("filefunction", class: "form-label") %><br>
+    <%= f.text_field("filefunction", placeholder: "File Function") %>
   </div>
   <div class="form-group">
-    <label for="paper_jel" class="form-label">Jel</label><br>
-    <input type="text" name="paper[jel]" id="paper_jel" placeholder="Jel" value="<%= paper.jel %>">
+    <%= f.label("jel", class: "form-label") %><br>
+    <%= f.text_field("jel", placeholder: "Jel") %>
   </div>
   <div class="form-group">
-    <label for="paper_keywords" class="form-label">Keywords</label><br>
-    <input type="text" name="paper[keywords]" id="paper_keywords" placeholder="Keywords" value="<%= paper.keywords %>">
+    <%= f.label("keywords", class: "form-label") %><br>
+    <%= f.text_field("keywords", placeholder: "Keywords") %>
   </div>
   <div class="form-group">
-    <label for="paper_suppress" class="form-label">Suppress</label><br>
-    <input type="hidden" name="paper[suppress]" value="false">
-    <input type="checkbox" name="paper[suppress]" id="paper_suppress" value="true" <%= html_boolean_attr("checked", paper.suppress) %>>
+    <%= f.label("suppress", class: "form-label") %><br>
+    <%= f.check_box("suppress", checked_value: "true", unchecked_value: "false") %>
   </div>
   <div class="form-group">
-    <label for="paper_series_id" class="form-label">Series</label><br>
-    <select name="paper[series_id]" id="paper_series_id">
-      <% (all_series || []).each do |series| %>
-        <option value="<%= series.id %>" <%= html_boolean_attr("selected", selected_series?(series, paper)) %>><%= series.sectionurlid %></option>
-      <% end %>
-    </select>
+    <%= f.label("Series", for: "series_id", class: "form-label") %><br>
+    <%= f.select("series_id", (all_series || []).to_h { |series| [series.sectionurlid, series.id] }) %>
   </div>
   <div class="form-actions">
-    <input type="submit" value="<%= submit_label %>">
+    <%= f.submit(submit_label) %>
   </div>
-</form>
+<% end %>

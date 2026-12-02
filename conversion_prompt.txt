@@ -476,6 +476,208 @@ skill from.
     this second (repecwp) migration, to also credit this new §4 material
     to it.
 
+------------------------------------------------------------------------
+15. "Could you change the actions and views to expose the data in the
+    view instead of setting it in the response in the action?"
+------------------------------------------------------------------------
+- A broad architectural refactor across all 21 resource actions and 12
+  views: moved every `response[:key] = repo.something` out of actions and
+  into the corresponding view as an `expose(:key) { repo_call }` block,
+  with the view itself holding whatever `Deps["repos...."]` it needs
+  instead of the action fetching data on the view's behalf.
+- Hoisted the two exposures every view needed in common up into the
+  shared base `app/view.rb`: `current_user` (reads `context.session`
+  directly rather than something an action passed through) and `notice`
+  (reads `context.flash[:notice]` directly, rather than every action that
+  sets a flash message also having to thread it through
+  `response[:notice]`).
+- Hit, and worked around, two real framework constraints along the way:
+  - `Hanami::Action` instances are frozen after construction, so a
+    `before` hook can't do `@current_user = ...` -- fixed by keeping
+    `response[:current_user] = ...` (the mutable `Response`, not the
+    frozen `Action`) purely as internal state for
+    `require_authentication`'s own redirect decision; no view ever reads
+    that key back, since each view's own `current_user` exposure
+    recomputes it independently from the session.
+  - Auto-render (`Hanami::Action`'s default `finish` behavior, used now
+    that actions no longer call `response.render` themselves for most
+    routes) doesn't forward `response.format` -- so the two RDF
+    dual-format actions from step 12 (Archives::Index, Series::Index)
+    had to keep their explicit `response.render(view, format:
+    response.format)` call rather than falling back to auto-render like
+    every other action now does.
+- A flaky `spec/requests/omniauth_login_spec.rb` example surfaced when
+  running the full suite (but not in isolation) after this refactor --
+  traced to `ENV['RACK_ENV']` being left at `"development"` by an
+  earlier-run `js: true` Capybara system spec's embedded server (the
+  same step-13 quirk, now actually triggered by suite ordering rather
+  than just being a known risk). Fixed by pinning `ENV["RACK_ENV"]` for
+  that example's duration, restored in an `ensure` block.
+- Final state: 156 examples, 0 failures, 0 pending, stable across
+  several seeds; `bundle exec yard doc` -> 99.38% documented.
+
+------------------------------------------------------------------------
+16. "Thanks! Now can you go through the templates and extract the logic
+    that you find into the views."
+------------------------------------------------------------------------
+- Surveyed every ERB template for embedded logic -- not just data
+  fetching this time, but conditionals, computed values, comparisons,
+  dynamic dispatch, and string building -- and moved each into a View
+  exposure or a shared Helper method, leaving templates to just
+  interpolate already-computed values.
+- Base `app/view.rb` gained `admin?` (replacing eight templates'
+  individual `current_user&.admin?` checks) and `login_menu_item`
+  (replacing `shared/_menu.html.erb`'s inline Login/Logout branching with
+  a single precomputed `{name:, href:, method:}` hash).
+- Archives/Papers/Series `new`/`edit` views each gained `persisted?`/
+  `form_action`/`submit_label` exposures, replacing the "is this a new or
+  existing record" ternary chain each `_form.html.erb` partial used to
+  repeat for its action/method-override/submit-label logic. Considered,
+  and explicitly rejected, a generic `FormExposures` mixin to DRY this
+  pattern across the six view files -- exposure dependency names have to
+  be literal per-block parameter names, which doesn't meta-program
+  cleanly, so six small explicit blocks stayed rather than one fragile
+  abstraction.
+- Papers views gained `author_fields` (replacing a `(1..5).each { paper.
+  public_send(:"author#{n}first") }` dynamic-dispatch loop in the form
+  partial with a plain array-of-hashes the template just iterates) and
+  `series_link` (replacing the inline "Go to <sectionurlid>" link-
+  building on the paper show page).
+- `app/views/helpers.rb` gained two pure helpers: `html_boolean_attr`
+  (the `checked`/`selected` ternaries in the papers form) and
+  `selected_series?` (the series-dropdown comparison).
+- Running the full suite after these edits surfaced two real bugs, both
+  fixed before calling the task done:
+  - `Views::Helpers` turned out to be mixed into Hanami's `Scope` class
+    (used for template rendering) rather than `Context` -- so the new
+    `login_menu_item` exposure's `context.omniauth_authenticity_token(...)`
+    call didn't exist. Fixed by including `Helpers` directly into the
+    base `View` and giving the helper an explicit, defaulted `session:`
+    keyword so it still works bare from templates too.
+  - Rendering a partial (`render "form", archive: archive`) only passes
+    the locals explicitly given to it -- it doesn't inherit the parent
+    template's other exposures. Had to thread `persisted?`/`form_action`/
+    `submit_label`/`author_fields` through every `render "form", ...`
+    call across all six `new.html.erb`/`edit.html.erb` templates.
+- Final state: 156 examples, 0 failures, 0 pending, stable across three
+  seeds; `bundle exec yard doc` -> 99.46% documented.
+
+------------------------------------------------------------------------
+17. "Instead of putting the CSRF toekn in the url can you add it to the
+    application page header?"
+------------------------------------------------------------------------
+- Step 13's fix had embedded the Login link's CSRF token as a literal
+  `?authenticity_token=...` query-string param on its href -- it worked,
+  but isn't how a real Rails app does this: Rails renders one page-wide
+  token into a `<meta name="csrf-token">` tag (`csrf_meta_tags`) and
+  rails-ujs reads that meta tag to attach the token as a hidden form
+  field on every `data-method` link it resubmits, rather than baking a
+  token into any one link's URL.
+- Confirmed the OmniAuth-side check (`Rack::Protection::
+  AuthenticityToken#accepts?`) actually supports this: it reads the
+  token from the `X-CSRF-Token` header or from request params either way,
+  and a *global* token (no path/method scoping) validates against any
+  path -- exactly the single-token-for-the-whole-page shape Rails itself
+  uses, not something specific to the per-form tokens step 13 had used.
+- Reproduced that shape:
+  - `app/views/helpers.rb`'s `omniauth_authenticity_token` now defaults
+    `path` to `nil` (building a global token good for any path/verb) and
+    takes `session:` as an explicit keyword (defaulting to a bare
+    `self.session` call) rather than always resolving `session`
+    implicitly -- needed so it can be called correctly from both a
+    template (via `Scope`, where bare `session` resolves) and a `View`
+    exposure (where it can't, and `context.session` has to be passed in
+    by hand).
+  - `app/view.rb`: `login_menu_item` no longer builds or embeds any
+    token -- the Login link is now a plain `href`/`method` pair, same as
+    the Destroy links always were. A new `csrf_meta_token` exposure
+    computes the one global token the layout needs.
+  - `app/templates/layouts/app.html.erb`: added
+    `<meta name="csrf-token" content="...">` to `<head>`, and
+    generalized the step-11 `data-method` click handler to read that
+    meta tag and attach the token as a hidden `authenticity_token` field
+    to *every* form it generates -- real rails-ujs behavior, rather than
+    a login-link special case.
+  - Updated `spec/requests/omniauth_login_spec.rb` to extract the token
+    from the meta tag and POST it as a body param, instead of pulling it
+    out of the link's URL.
+- Updated the rails-to-hanami skill's §4 CSRF subsection to teach this
+  meta-tag-plus-rails-ujs pattern (with the `Scope`-vs-`Context`
+  helper-mixing gotcha it surfaced) in place of the per-link
+  URL-embedding version step 14 had written down.
+- Final state: 156 examples, 0 failures, 0 pending, stable across three
+  seeds; `bundle exec yard doc` -> 99.46% documented, no warnings.
+
+------------------------------------------------------------------------
+18. "Update conversion_prompt.txt with this task too"
+------------------------------------------------------------------------
+- This file, updated with steps 15-18 (the actions/views data-exposure
+  refactor, the template-logic extraction, the CSRF meta-tag fix, and
+  this export itself).
+
+------------------------------------------------------------------------
+19. "can you update the forms to utilize the hanami form helpers instead
+    of custom html"
+------------------------------------------------------------------------
+- Replaced the archives/papers/series `_form.html.erb` partials' literal
+  `<form>`/`<label>`/`<input>`/`<textarea>`/`<select>` markup with
+  `Hanami::Helpers::FormHelper#form_for` and its `FormBuilder` (`f.label`,
+  `f.text_field`, `f.text_area`, `f.check_box`, `f.select`, `f.submit`) --
+  already available bare in every template (mixed into `Hanami::View::
+  Scope` via `StandardHelpers`), no new gem or config needed.
+- `form_for(base_name, url, method:)` builds the method-override hidden
+  field itself whenever `method:` isn't GET/POST, so the manual `<% if
+  persisted? %><input type="hidden" name="_method" ...><% end %>` line
+  in every partial went away entirely -- replaced the `persisted?`
+  exposure on each New/Edit view with a `form_method` exposure
+  ("post"/"patch") feeding `form_for` directly.
+- Discovered, by reading `Hanami::Helpers::FormHelper::Values#dig`, that
+  the form builder already resolves a dotted field name (e.g.
+  `"author1first"`, with `base_name: "paper"`) straight off the `paper`
+  struct via the same `public_send`-based dispatch the view used to do
+  by hand -- so the `author_fields` exposure built in step 16 specifically
+  to avoid that dispatch could be deleted outright, and the papers form
+  partial's `(1..5).each` loop just builds field-name suffixes now, no
+  value lookup of its own.
+- Also discovered the checkbox/select helpers (`check_box`'s automatic
+  `checked` attribute, `select`'s automatic `selected` option) already
+  reproduce exactly what step 16's hand-rolled `html_boolean_attr`/
+  `selected_series?` helpers did -- so those two were deleted from
+  app/views/helpers.rb as well, once nothing referenced them anymore.
+  (Had to pass `checked_value: "true", unchecked_value: "false"` to
+  `check_box` explicitly, matching the Papers::Create/Update actions'
+  existing `attributes[:suppress] == "true"` string coercion -- Hanami's
+  own default checked/unchecked values are `"1"`/`"0"`.)
+- Hit one real bug building this: initially wrote field names as
+  `"paper.title"`/`"archive.handle"` etc. (mirroring `form_for`'s own
+  doc examples), not realizing `form_for`'s first positional arg
+  *already* supplies that base-name prefix -- this double-prefixed every
+  field (`name="archive[archive][handle]"`, `id="archive-archive-
+  handle"`), caught immediately by the first test run and fixed by
+  dropping the redundant `"archive."`/`"paper."`/`"series."` prefix from
+  every field name used inside each partial.
+- A side effect, not asked for but verified harmless: Hanami's own
+  `_input_id` generates dash-separated ids (`archive-handle`) rather
+  than the original hand-rolled underscore ones (`archive_handle`) --
+  confirmed no CSS/JS depended on the old scheme, and that every system
+  spec locates fields by label text (`fill_in "Handle"`, `check
+  "Suppress"`), not by id, so this didn't need a spec change.
+- Verified the rendered output directly (a throwaway request spec
+  dumping a real edit-paper form's HTML to a file) rather than trusting
+  the passing test suite alone: correct `POST` + hidden `_method=PATCH`,
+  values pre-filled straight off the `paper`/`series` structs, the
+  suppress checkbox auto-`checked`, and the series `<select>`'s matching
+  `<option>` auto-`selected`.
+- Final state: 156 examples, 0 failures, 0 pending, stable across four
+  seeds; `bundle exec yard doc` -> 99.45% documented, 0 undocumented
+  methods/classes.
+
+------------------------------------------------------------------------
+20. "yes" (confirming conversion_prompt.txt should be updated with step
+    19 too)
+------------------------------------------------------------------------
+- This file, updated with steps 19-20.
+
 ========================================================================
 END STATE
 
@@ -484,13 +686,23 @@ models (Archive, Paper, Series, User) end to end: migrations -> relations
 -> repos -> structs -> actions -> views -> templates, running against a
 real Postgres database, with sessions/flash, a plain (non-Devise/Warden)
 OmniAuth-backed auth scheme matching the real Rails app's own (with a
-real, CSRF-valid "Login" link and a graceful `/auth/failure` landing
-spot -- see step 13), static CSS and vendored-JS serving (jQuery,
-tablesorter, Vue, lux-styleguidist), a real JS-capable Capybara driver
-(`:selenium_headless`) with AXE accessibility auditing, dual-format
-(HTML + legacy ReDIF plain-text) rendering for the archives/series index
-actions, and a full RSpec suite (156 examples, 0 failures, 0 pending)
-plus 99.32%-documented YARD docs.
+real, CSRF-valid "Login" link -- its token now rendered once into a
+page-wide `<meta name="csrf-token">` tag and attached by the layout's
+rails-ujs-equivalent click handler, the same shape a real Rails app
+uses, rather than embedded in the link's own URL -- and a graceful
+`/auth/failure` landing spot -- see steps 13 and 17), static CSS and
+vendored-JS serving (jQuery, tablesorter, Vue, lux-styleguidist), a real
+JS-capable Capybara driver (`:selenium_headless`) with AXE accessibility
+auditing, dual-format (HTML + legacy ReDIF plain-text) rendering for the
+archives/series index actions, actions that hand data off to views via
+`expose` rather than setting it on the response themselves, templates
+with embedded logic pulled out into view exposures and shared helpers,
+the three CRUD resources' create/edit forms built on Hanami's own
+`form_for`/`FormBuilder` helpers rather than hand-written `<form>`/
+`<input>` markup (method-override, value pre-fill, and checked/selected
+state all handled by the framework instead of by hand -- see step 19),
+and a full RSpec suite (156 examples, 0 failures, 0 pending) plus
+99.45%-documented YARD docs.
 
 Not ported, each for a specific named reason rather than by omission:
 - `.json.jbuilder` alternate-format views (a separate Tilt-wiring concern
@@ -507,7 +719,9 @@ Not ported, each for a specific named reason rather than by omission:
   (non-test-mode) login redirects correctly to Microsoft but can't
   actually complete a round trip against a real tenant.
 
-Beyond the repecwp_hanami app itself, step 14 also updated the shared
-rails-to-hanami skill (/usr/src/app/.claude/skills/rails-to-hanami/),
-which outlives this one conversion -- its §4 now carries the Login-link
-CSRF/failure-route guidance forward to whatever gets converted next.
+Beyond the repecwp_hanami app itself, steps 14 and 17 also updated the
+shared rails-to-hanami skill (/usr/src/app/.claude/skills/rails-to-
+hanami/), which outlives this one conversion -- its §4 now carries both
+the Login-link CSRF/failure-route guidance and the corrected
+meta-tag-plus-rails-ujs CSRF pattern forward to whatever gets converted
+next.

@@ -14,11 +14,11 @@ module RepecwpHanami
         # @raise [ROM::TupleCountMismatchError] if no archive has that id
         expose(:archive) { |id:| archive_repo.get(id.to_i) }
 
-        # See {New} re: these three — always `true`/the update path here,
-        # since an archive reaching this view is by definition persisted.
+        # See {New} re: these three — always `"patch"` here, since an
+        # archive reaching this view is by definition persisted.
         #
-        # @return [Boolean]
-        expose(:"persisted?") { true }
+        # @return ["patch"]
+        expose(:form_method) { "patch" }
 
         # @return [String]
         expose(:form_action) { |archive| "/archives/#{archive.id}" }

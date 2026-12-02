@@ -3,7 +3,7 @@
 <h1>Editing Archive</h1>
 
 <% if admin? %>
-  <%= render "form", archive: archive, persisted?: persisted?, form_action: form_action, submit_label: submit_label %>
+  <%= render "form", archive: archive, form_method: form_method, form_action: form_action, submit_label: submit_label %>
 <% end %>
 
 <a href="/archives/<%= archive.id %>">Show</a> |

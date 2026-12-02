@@ -35,31 +35,20 @@ module RepecwpHanami
         # @return [Array<Structs::Series>]
         expose(:all_series) { series_repo.all }
 
-        # One entry per author slot (1..5), for the `_form` partial (shared
-        # with {Edit}) to render without `public_send`-based dynamic
-        # dispatch on `paper`.
-        #
-        # @return [Array<Hash>]
-        expose :author_fields do |paper|
-          (1..5).map do |n|
-            {
-              n:,
-              first: paper.public_send(:"author#{n}first"),
-              mid: paper.public_send(:"author#{n}mid"),
-              last: paper.public_send(:"author#{n}last"),
-              workplace: paper.public_send(:"author#{n}workplace")
-            }
-          end
-        end
-
         # The `_form` partial (shared with {Edit}) renders a single
         # create-or-update form from these three, rather than inlining
         # Rails' `form_with`-style "is this persisted?" check and its
-        # consequences (the form's `action`, HTTP method override, and
-        # submit label) as template logic.
+        # consequences as template logic. `form_method` drives
+        # `form_for`'s own `method:` attribute, which builds the
+        # `_method`-override hidden field itself -- no manual hidden field
+        # needed. `form_for`'s own field helpers (e.g.
+        # `f.text_field("paper.author1first")`) also resolve each
+        # author-slot value straight off `paper` via the same dotted-name
+        # dispatch this view used to do by hand with `public_send` -- so
+        # there's no `author_fields`-style exposure needed here either.
         #
-        # @return [Boolean]
-        expose(:"persisted?") { |paper| !paper.id.nil? }
+        # @return ["post", "patch"]
+        expose(:form_method) { |paper| paper.id.nil? ? "post" : "patch" }
 
         # @return [String]
         expose(:form_action) { |paper| paper.id.nil? ? "/papers" : "/papers/#{paper.id}" }
