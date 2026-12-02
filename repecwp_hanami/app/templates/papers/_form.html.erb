@@ -1,6 +1,5 @@
-<% persisted = !paper.id.nil? %>
-<form action="<%= persisted ? "/papers/#{paper.id}" : "/papers" %>" method="post" class="form-horizontal">
-  <% if persisted %><input type="hidden" name="_method" value="patch"><% end %>
+<form action="<%= form_action %>" method="post" class="form-horizontal">
+  <% if persisted? %><input type="hidden" name="_method" value="patch"><% end %>
 
   <div class="form-group">
     <label for="paper_title" class="form-label">Title</label>
@@ -8,19 +7,19 @@
   </div>
   <div class="form-group">
     <span class="form-label">Author(s)</span>
-    <% (1..5).each do |n| %>
+    <% author_fields.each do |f| %>
       <div class="form-inline">
-        <label for="paper_author<%= n %>first" class="visually-hidden">Author<%= n %>first</label>
-        <input type="text" name="paper[author<%= n %>first]" id="paper_author<%= n %>first" placeholder="First Name" value="<%= paper.public_send(:"author#{n}first") %>">
+        <label for="paper_author<%= f[:n] %>first" class="visually-hidden">Author<%= f[:n] %>first</label>
+        <input type="text" name="paper[author<%= f[:n] %>first]" id="paper_author<%= f[:n] %>first" placeholder="First Name" value="<%= f[:first] %>">
 
-        <label for="paper_author<%= n %>mid" class="visually-hidden">Author<%= n %>mid</label>
-        <input type="text" name="paper[author<%= n %>mid]" id="paper_author<%= n %>mid" placeholder="Middle Name" value="<%= paper.public_send(:"author#{n}mid") %>">
+        <label for="paper_author<%= f[:n] %>mid" class="visually-hidden">Author<%= f[:n] %>mid</label>
+        <input type="text" name="paper[author<%= f[:n] %>mid]" id="paper_author<%= f[:n] %>mid" placeholder="Middle Name" value="<%= f[:mid] %>">
 
-        <label for="paper_author<%= n %>last" class="visually-hidden">Author<%= n %>last</label>
-        <input type="text" name="paper[author<%= n %>last]" id="paper_author<%= n %>last" placeholder="Last Name" value="<%= paper.public_send(:"author#{n}last") %>">
+        <label for="paper_author<%= f[:n] %>last" class="visually-hidden">Author<%= f[:n] %>last</label>
+        <input type="text" name="paper[author<%= f[:n] %>last]" id="paper_author<%= f[:n] %>last" placeholder="Last Name" value="<%= f[:last] %>">
 
-        <label for="paper_author<%= n %>workplace" class="visually-hidden">Author<%= n %>workplace</label>
-        <input type="text" name="paper[author<%= n %>workplace]" id="paper_author<%= n %>workplace" placeholder="Workplace" value="<%= paper.public_send(:"author#{n}workplace") %>">
+        <label for="paper_author<%= f[:n] %>workplace" class="visually-hidden">Author<%= f[:n] %>workplace</label>
+        <input type="text" name="paper[author<%= f[:n] %>workplace]" id="paper_author<%= f[:n] %>workplace" placeholder="Workplace" value="<%= f[:workplace] %>">
       </div>
     <% end %>
   </div>
@@ -59,17 +58,17 @@
   <div class="form-group">
     <label for="paper_suppress" class="form-label">Suppress</label><br>
     <input type="hidden" name="paper[suppress]" value="false">
-    <input type="checkbox" name="paper[suppress]" id="paper_suppress" value="true" <%= "checked" if paper.suppress %>>
+    <input type="checkbox" name="paper[suppress]" id="paper_suppress" value="true" <%= html_boolean_attr("checked", paper.suppress) %>>
   </div>
   <div class="form-group">
     <label for="paper_series_id" class="form-label">Series</label><br>
     <select name="paper[series_id]" id="paper_series_id">
       <% (all_series || []).each do |series| %>
-        <option value="<%= series.id %>" <%= "selected" if series.id == paper.series_id %>><%= series.sectionurlid %></option>
+        <option value="<%= series.id %>" <%= html_boolean_attr("selected", selected_series?(series, paper)) %>><%= series.sectionurlid %></option>
       <% end %>
     </select>
   </div>
   <div class="form-actions">
-    <input type="submit" value="<%= persisted ? "Update Paper" : "Create Paper" %>">
+    <input type="submit" value="<%= submit_label %>">
   </div>
 </form>

@@ -5,11 +5,14 @@ module RepecwpHanami
     # View classes for the `Series` resource, one per action.
     module Series
       # Presenter for the series index page. Ported from repecwp's
-      # app/views/series/index.html.erb.
+      # app/views/series/index.html.erb. Fetches `series` directly rather
+      # than via `response[:series]` (see
+      # {RepecwpHanami::Views::Archives::Index}).
       class Index < RepecwpHanami::View
-        expose :series
-        expose :notice
-        expose :current_user, layout: true
+        include Deps["repos.series_repo"]
+
+        # @return [Array<Structs::Series>]
+        expose(:series) { series_repo.all }
       end
     end
   end

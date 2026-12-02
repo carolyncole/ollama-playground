@@ -5,18 +5,16 @@ module RepecwpHanami
     module Archives
       # `GET /archives/:id/edit` — ported from Rails' `ArchivesController#edit`.
       # Requires sign-in; the request itself isn't admin-gated, only
-      # whether the paired view ({Views::Archives::Edit}) renders the form.
+      # whether the paired view ({Views::Archives::Edit}) renders the
+      # form. That view fetches the archive itself, off the `:id` route
+      # param Hanami's auto-render passes through.
       class Edit < RepecwpHanami::Action
-        include Deps["repos.archive_repo"]
-
         before :require_authentication
 
-        # @param request [Hanami::Action::Request] `params[:id]` is the archive's id
+        # @param request [Hanami::Action::Request]
         # @param response [Hanami::Action::Response]
         # @return [void]
-        # @raise [ROM::TupleCountMismatchError] if no archive has that id
         def handle(request, response)
-          response[:archive] = archive_repo.get(request.params[:id].to_i)
         end
       end
     end

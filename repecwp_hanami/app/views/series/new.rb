@@ -20,7 +20,17 @@ module RepecwpHanami
         ).new
 
         expose(:series) { BLANK_SERIES }
-        expose :current_user, layout: true
+
+        # See {Archives::New} re: these three.
+        #
+        # @return [Boolean]
+        expose(:"persisted?") { |series| !series.id.nil? }
+
+        # @return [String]
+        expose(:form_action) { |series| series.id.nil? ? "/series" : "/series/#{series.id}" }
+
+        # @return [String]
+        expose(:submit_label) { |series| series.id.nil? ? "Create Series" : "Update Series" }
       end
     end
   end

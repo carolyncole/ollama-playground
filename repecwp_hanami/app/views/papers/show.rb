@@ -5,10 +5,15 @@ module RepecwpHanami
     module Papers
       # Presenter for the paper show page. Ported from repecwp's
       # app/views/papers/show.html.erb and `ApplicationHelper#format_authors`.
+      # Fetches the paper directly, keyed off the `:id` route param (see
+      # {RepecwpHanami::Views::Archives::Show}).
       class Show < RepecwpHanami::View
-        expose :paper
-        expose :notice
-        expose :current_user, layout: true
+        include Deps["repos.paper_repo"]
+
+        # @param id [String] the paper's id, from the `:id` route param
+        # @return [Structs::Paper]
+        # @raise [ROM::TupleCountMismatchError] if no paper has that id
+        expose(:paper) { |id:| paper_repo.get(id.to_i) }
 
         # One entry per author slot (1..5) that has a first name, mirroring
         # `ApplicationHelper#format_authors`. Pure logic over the paper's
@@ -27,6 +32,18 @@ module RepecwpHanami
               workplace: paper.public_send(:"author#{n}workplace")
             }
           end
+        end
+
+        # The "Go to <sectionurlid>" link to the paper's series, or nil if
+        # it has none — `paper.series` is itself a repo-joined lookup, but
+        # the href/label building around it is template logic worth
+        # hoisting out.
+        #
+        # @return [Hash{href: String, label: String}, nil]
+        expose :series_link do |paper|
+          next unless paper.series
+
+          {href: "/series/#{paper.series.id}", label: "Go to #{paper.series.sectionurlid}"}
         end
       end
     end

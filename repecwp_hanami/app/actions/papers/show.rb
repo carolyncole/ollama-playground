@@ -5,17 +5,14 @@ module RepecwpHanami
     module Papers
       # `GET /papers/:id` — ported from Rails' `PapersController#show`.
       # Public — `show` is the one papers action in the Rails
-      # `skip_before_action :authenticate_user!` list.
+      # `skip_before_action :authenticate_user!` list. No-op otherwise:
+      # the view ({Views::Papers::Show}) fetches the paper itself, off
+      # the `:id` route param.
       class Show < RepecwpHanami::Action
-        include Deps["repos.paper_repo"]
-
-        # @param request [Hanami::Action::Request] `params[:id]` is the paper's id
+        # @param request [Hanami::Action::Request]
         # @param response [Hanami::Action::Response]
         # @return [void]
-        # @raise [ROM::TupleCountMismatchError] if no paper has that id
         def handle(request, response)
-          response[:paper] = paper_repo.get(request.params[:id].to_i)
-          response[:notice] = request.flash[:notice]
         end
       end
     end

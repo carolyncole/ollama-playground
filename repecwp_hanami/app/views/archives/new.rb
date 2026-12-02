@@ -17,7 +17,21 @@ module RepecwpHanami
         BLANK_ARCHIVE = Struct.new(:id, :handle, :name, :maintainer_email, :description, :url).new
 
         expose(:archive) { BLANK_ARCHIVE }
-        expose :current_user, layout: true
+
+        # The `_form` partial (shared with {Edit}) renders a single
+        # create-or-update form from these three, rather than inlining
+        # Rails' `form_with`-style "is this persisted?" check and its
+        # consequences (the form's `action`, HTTP method override, and
+        # submit label) as template logic.
+        #
+        # @return [Boolean]
+        expose(:"persisted?") { |archive| !archive.id.nil? }
+
+        # @return [String]
+        expose(:form_action) { |archive| archive.id.nil? ? "/archives" : "/archives/#{archive.id}" }
+
+        # @return [String]
+        expose(:submit_label) { |archive| archive.id.nil? ? "Create Archive" : "Update Archive" }
       end
     end
   end

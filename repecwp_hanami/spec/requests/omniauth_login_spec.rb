@@ -38,6 +38,17 @@ RSpec.describe "OmniAuth login", type: :request do
     get "/"
     cookie = last_response.headers["set-cookie"]
 
+    # `OmniAuth::FailureEndpoint` only takes this graceful path when
+    # `ENV["RACK_ENV"] != "development"` (see the skill's §4 writeup) --
+    # otherwise it re-raises instead. A `js: true` system spec earlier in
+    # the same process (its embedded Puma server sets `RACK_ENV`) leaves
+    # that var set to `"development"` for the rest of this process, which
+    # would make this example's outcome depend on suite run order. Pin it
+    # explicitly: this example is about OmniAuth's graceful-redirect
+    # behavior specifically, not about reproducing that other path.
+    original_rack_env = ENV["RACK_ENV"]
+    ENV["RACK_ENV"] = "test"
+
     post "/auth/entra_id", {}, "HTTP_COOKIE" => cookie
 
     expect(last_response.status).to eq(302)
@@ -46,6 +57,8 @@ RSpec.describe "OmniAuth login", type: :request do
     follow_redirect!
     expect(last_response).to be_redirect
     expect(last_response.headers["location"]).to eq("/")
+  ensure
+    ENV["RACK_ENV"] = original_rack_env
   end
 
   it "the real (non-test-mode) request phase redirects to Microsoft, not a crash", :no_omniauth_test_mode do

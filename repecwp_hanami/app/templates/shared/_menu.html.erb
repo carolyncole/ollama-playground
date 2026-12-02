@@ -3,9 +3,5 @@
     {name: 'Archive Description', href: '/priarch.rdf'},
     {name: 'Series Listings', href: '/priseri.rdf'},
   ]},
-  <% if current_user %>
-    {name: 'Logout <%= current_user.uid %>', href: '/logout'},
-  <% else %>
-    {name: 'Login', href: '/auth/entra_id?authenticity_token=<%= omniauth_authenticity_token("/auth/entra_id") %>', method: 'post'},
-  <% end %>
+  {name: '<%= login_menu_item[:name] %>', href: '<%= login_menu_item[:href] %>', method: <%= login_menu_item[:method].to_json %>},
 ]"/>

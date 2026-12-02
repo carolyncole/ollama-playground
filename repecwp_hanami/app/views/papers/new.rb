@@ -12,12 +12,11 @@ module RepecwpHanami
       # plain `Struct` with the same readers the `_form` partial needs
       # (all nil) stands in instead.
       #
-      # `all_series` (the Series dropdown) is a plain `expose :all_series`
-      # with no block — {RepecwpHanami::Actions::Papers::New} sets it from
-      # {RepecwpHanami::Repos::SeriesRepo#all}; pass it explicitly when
-      # rendering this view directly (e.g. in a console or spec) without
-      # going through that action.
+      # `all_series` (the Series dropdown) is fetched directly here, same
+      # as {RepecwpHanami::Views::Papers::Edit}.
       class New < RepecwpHanami::View
+        include Deps["repos.series_repo"]
+
         # Stand-in for an unsaved paper — same reader interface as
         # {RepecwpHanami::Structs::Paper}, all nil.
         BLANK_PAPER = Struct.new(
@@ -32,8 +31,41 @@ module RepecwpHanami
         ).new
 
         expose(:paper) { BLANK_PAPER }
-        expose :all_series
-        expose :current_user, layout: true
+
+        # @return [Array<Structs::Series>]
+        expose(:all_series) { series_repo.all }
+
+        # One entry per author slot (1..5), for the `_form` partial (shared
+        # with {Edit}) to render without `public_send`-based dynamic
+        # dispatch on `paper`.
+        #
+        # @return [Array<Hash>]
+        expose :author_fields do |paper|
+          (1..5).map do |n|
+            {
+              n:,
+              first: paper.public_send(:"author#{n}first"),
+              mid: paper.public_send(:"author#{n}mid"),
+              last: paper.public_send(:"author#{n}last"),
+              workplace: paper.public_send(:"author#{n}workplace")
+            }
+          end
+        end
+
+        # The `_form` partial (shared with {Edit}) renders a single
+        # create-or-update form from these three, rather than inlining
+        # Rails' `form_with`-style "is this persisted?" check and its
+        # consequences (the form's `action`, HTTP method override, and
+        # submit label) as template logic.
+        #
+        # @return [Boolean]
+        expose(:"persisted?") { |paper| !paper.id.nil? }
+
+        # @return [String]
+        expose(:form_action) { |paper| paper.id.nil? ? "/papers" : "/papers/#{paper.id}" }
+
+        # @return [String]
+        expose(:submit_label) { |paper| paper.id.nil? ? "Create Paper" : "Update Paper" }
       end
     end
   end

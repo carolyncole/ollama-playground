@@ -5,13 +5,15 @@ module RepecwpHanami
     # View classes for the `Archive` resource, one per action.
     module Archives
       # Presenter for the archives index page. Ported from repecwp's
-      # app/views/archives/index.html.erb. `@archives`/`@current_user`
-      # become the `archives`/`current_user` exposures; flash `notice`
-      # becomes a plain exposure (nil until the index action sets it).
+      # app/views/archives/index.html.erb. `@archives` becomes the
+      # `archives` exposure, fetched here directly rather than passed in
+      # via `response[:archives]` (`current_user`/`notice` are defined on
+      # {RepecwpHanami::View} itself, shared by every view).
       class Index < RepecwpHanami::View
-        expose :archives
-        expose :notice
-        expose :current_user, layout: true
+        include Deps["repos.archive_repo"]
+
+        # @return [Array<Structs::Archive>]
+        expose(:archives) { archive_repo.all }
       end
     end
   end

@@ -1,6 +1,5 @@
-<% persisted = !series.id.nil? %>
-<form action="<%= persisted ? "/series/#{series.id}" : "/series" %>" method="post">
-  <% if persisted %><input type="hidden" name="_method" value="patch"><% end %>
+<form action="<%= form_action %>" method="post">
+  <% if persisted? %><input type="hidden" name="_method" value="patch"><% end %>
 
   <div class="form-group">
     <label for="series_name">Name</label>
@@ -40,6 +39,6 @@
   </div>
 
   <div class="form-actions">
-    <input type="submit" value="<%= persisted ? "Update Series" : "Create Series" %>">
+    <input type="submit" value="<%= submit_label %>">
   </div>
 </form>

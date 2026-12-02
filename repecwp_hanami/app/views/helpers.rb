@@ -31,9 +31,38 @@ module RepecwpHanami
       #
       # @param path [String] the `/auth/:provider` path this token is for
       # @param verb [Symbol] the HTTP method the form will use
+      # @param session [Hash] defaults to the bare `session` this module's
+      #   including class resolves (e.g. a template's `Scope`, which
+      #   delegates it to `Context`); pass explicitly from callers, such as
+      #   a {RepecwpHanami::View} exposure, that don't themselves resolve
+      #   `session`
       # @return [String] the masked, per-session, per-form token
-      def omniauth_authenticity_token(path, verb: :post)
+      def omniauth_authenticity_token(path, verb: :post, session: self.session)
         Rack::Protection::AuthenticityToken.token(session, path:, method: verb)
+      end
+
+      # A boolean HTML attribute (`checked`, `selected`, `disabled`, ...),
+      # rendered only when `condition` is true. Ported from Rails' own
+      # `checked: ...`/`selected: ...` form-builder options — hand-rolled
+      # here since app/templates/papers/_form.html.erb builds its
+      # `<input>`/`<option>` tags directly rather than through a form
+      # builder.
+      #
+      # @param attr_name [String]
+      # @param condition [Boolean]
+      # @return [String, nil]
+      def html_boolean_attr(attr_name, condition)
+        attr_name if condition
+      end
+
+      # Whether `series` is the one already assigned to `paper`, for the
+      # Series `<select>` in app/templates/papers/_form.html.erb.
+      #
+      # @param series [Structs::Series]
+      # @param paper [Structs::Paper]
+      # @return [Boolean]
+      def selected_series?(series, paper)
+        series.id == paper.series_id
       end
     end
   end

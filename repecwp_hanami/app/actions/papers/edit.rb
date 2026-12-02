@@ -6,18 +6,14 @@ module RepecwpHanami
       # `GET /papers/:id/edit` — ported from Rails' `PapersController#edit`.
       # Requires sign-in; the request itself isn't admin-gated, only
       # whether the paired view ({Views::Papers::Edit}) renders the form.
+      # That view fetches both the paper and the Series dropdown itself.
       class Edit < RepecwpHanami::Action
-        include Deps["repos.paper_repo", "repos.series_repo"]
-
         before :require_authentication
 
-        # @param request [Hanami::Action::Request] `params[:id]` is the paper's id
+        # @param request [Hanami::Action::Request]
         # @param response [Hanami::Action::Response]
         # @return [void]
-        # @raise [ROM::TupleCountMismatchError] if no paper has that id
         def handle(request, response)
-          response[:paper] = paper_repo.get(request.params[:id].to_i)
-          response[:all_series] = series_repo.all
         end
       end
     end

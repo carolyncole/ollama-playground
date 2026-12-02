@@ -4,7 +4,7 @@
 
 <h1>Listing Archives</h1>
 
-<% if current_user&.admin? %>
+<% if admin? %>
   <a href="/archives/new" class="button pul-icon-add pull-right">Add New Archive</a>
 <% end %>
 <table class="tablesorter">
@@ -28,7 +28,7 @@
         <td><%= archive.description %></td>
         <td><%= archive.url %></td>
         <td><a href="/archives/<%= archive.id %>">Show</a></td>
-        <% if current_user&.admin? %>
+        <% if admin? %>
           <td><a href="/archives/<%= archive.id %>/edit">Edit</a></td>
         <% end %>
       </tr>

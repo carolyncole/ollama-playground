@@ -12,19 +12,23 @@ module RepecwpHanami
       # the ReDIF-format template (app/templates/series/index.rdf.erb)
       # instead of the HTML one.
       class Index < RepecwpHanami::Action
-        include Deps["repos.series_repo", view: "views.series.index"]
+        include Deps[view: "views.series.index"]
 
         config.formats.register(:rdf, "text/plain")
         config.formats.accept :html, :rdf
 
         before :set_format_for_rdf_path
 
+        # The view fetches `series` itself ({Views::Series::Index}) —
+        # this still has to explicitly `render`, rather than rely on
+        # Hanami's auto-render, since auto-render doesn't forward
+        # `response.format` to the view, and that's the whole reason this
+        # action exists in two formats.
+        #
         # @param request [Hanami::Action::Request]
         # @param response [Hanami::Action::Response]
         # @return [void]
         def handle(request, response)
-          response[:series] = series_repo.all
-          response[:notice] = request.flash[:notice]
           response.render(view, format: response.format)
         end
 

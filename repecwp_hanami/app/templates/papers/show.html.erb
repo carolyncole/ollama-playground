@@ -1,9 +1,9 @@
 <div id="notice"><%= notice %></div>
 
-<% if current_user&.admin? %>
+<% if admin? %>
   <a href="/papers/<%= paper.id %>/edit" class="button pul-icon-edit">Edit</a>
-  <% if paper.series %>
-    <a href="/series/<%= paper.series.id %>" class="button">Go to <%= paper.series.sectionurlid %></a>
+  <% if series_link %>
+    <a href="<%= series_link[:href] %>" class="button"><%= series_link[:label] %></a>
   <% end %>
 <% end %>
 <dl>

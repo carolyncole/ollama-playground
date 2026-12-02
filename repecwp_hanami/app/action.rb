@@ -12,9 +12,20 @@ module RepecwpHanami
   # `before_action :get_current_user!` / `before_action :authenticate_user!`
   # (the latter skipped per-action via `skip_before_action ..., only: [...]`).
   # Hanami has no filter inheritance to skip — `current_user` always runs
-  # (every view needs it, even public pages, to decide whether to render
-  # admin-only links), but `require_authentication` is opt-in: only the
-  # actions that need it add `before :require_authentication`.
+  # (`require_authentication` needs it on every gated action), but
+  # `require_authentication` itself is opt-in: only the actions that need
+  # it add `before :require_authentication`.
+  #
+  # Display of the current user (the nav bar, admin-gated links) is a
+  # *separate* concern from this authentication gate, and lives entirely
+  # in the view layer now — see `RepecwpHanami::View`'s own `:current_user`
+  # exposure, computed independently from the view's own session access.
+  # This hook still stores its own copy in `response[:current_user]`
+  # (Hanami::Action instances are frozen, so there's no ivar to stash it
+  # in instead), purely so `require_authentication` has something to
+  # redirect on — but no view ever reads that key back out: each defines
+  # its own `:current_user` exposure, which simply ignores an unrelated
+  # `current_user` input key it never declared a parameter for.
   class Action < Hanami::Action
     include Dry::Monads[:result]
     include Deps["repos.user_repo"]

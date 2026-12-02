@@ -1,6 +1,5 @@
-<% persisted = !archive.id.nil? %>
-<form action="<%= persisted ? "/archives/#{archive.id}" : "/archives" %>" method="post">
-  <% if persisted %><input type="hidden" name="_method" value="patch"><% end %>
+<form action="<%= form_action %>" method="post">
+  <% if persisted? %><input type="hidden" name="_method" value="patch"><% end %>
 
   <div class="form-group">
     <label for="archive_handle">Handle</label>
@@ -24,6 +23,6 @@
   </div>
 
   <div class="form-actions">
-    <input type="submit" value="<%= persisted ? "Update Archive" : "Create Archive" %>">
+    <input type="submit" value="<%= submit_label %>">
   </div>
 </form>

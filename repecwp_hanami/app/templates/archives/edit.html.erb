@@ -2,8 +2,8 @@
 
 <h1>Editing Archive</h1>
 
-<% if current_user&.admin? %>
-  <%= render "form", archive: archive %>
+<% if admin? %>
+  <%= render "form", archive: archive, persisted?: persisted?, form_action: form_action, submit_label: submit_label %>
 <% end %>
 
 <a href="/archives/<%= archive.id %>">Show</a> |

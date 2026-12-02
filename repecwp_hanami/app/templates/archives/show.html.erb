@@ -17,7 +17,7 @@
    <dd><%= archive.url %></dd>
  </dl>
 
-<% if current_user&.admin? %>
+<% if admin? %>
    <a href="/archives/<%= archive.id %>/edit">Edit</a>
 <% end %>
 <a href="/archives">Back</a>

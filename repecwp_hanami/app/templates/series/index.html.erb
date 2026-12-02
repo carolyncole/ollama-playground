@@ -2,7 +2,7 @@
 <% content_for :title, "Series Listings" %>
 <h1>Series Listings</h1>
 
-<% if current_user&.admin? %>
+<% if admin? %>
   <a href="/series/new" class="button pul-icon-add pull-right">Add New Series</a>
 <% end %>
 
@@ -25,7 +25,7 @@
         <td><%= one_series.handle %></td>
         <td><%= one_series.papers.size %></td>
         <td><a href="/series/<%= one_series.id %>">View Papers</a></td>
-        <% if current_user&.admin? %>
+        <% if admin? %>
           <td><a href="/series/<%= one_series.id %>/edit">Edit Series</a></td>
         <% end %>
       </tr>
