@@ -6,6 +6,6 @@
   <% if current_user %>
     {name: 'Logout <%= current_user.uid %>', href: '/logout'},
   <% else %>
-    {name: 'Login', href: '/auth/entra_id', method: 'post'},
+    {name: 'Login', href: '/auth/entra_id?authenticity_token=<%= omniauth_authenticity_token("/auth/entra_id") %>', method: 'post'},
   <% end %>
 ]"/>

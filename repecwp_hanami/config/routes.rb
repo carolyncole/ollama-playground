@@ -37,6 +37,14 @@ module RepecwpHanami
     get "/priseri.rdf", to: "series.index"
 
     get "/auth/entra_id/callback", to: "omniauth_callbacks.entra_id"
+    # OmniAuth's own default `on_failure` handler (any strategy error --
+    # a denied CSRF check, a rejected real login, a provider timeout --
+    # not just the callback's own "no matching user" branch, which
+    # `omniauth_callbacks.entra_id` above already handles) redirects here
+    # with no route of our own previously catching it, so a real failure
+    # fell through to Hanami's 404 instead of a page a user could do
+    # anything with.
+    get "/auth/failure", to: "omniauth_callbacks.failure"
     get "/logout", to: "logout.destroy"
   end
 end

@@ -388,6 +388,94 @@ skill from.
   across seeds; database left clean. `bundle exec yard doc` -> 99.31%
   documented.
 
+------------------------------------------------------------------------
+13. "the omniauth login is not working can you please figure out why"
+------------------------------------------------------------------------
+- Reproduced it directly rather than guessing: started the app as a real
+  server (`bundle exec rackup`) and curled the "Login" link's target --
+  an immediate crash, `OmniAuth::AuthenticityError: Forbidden`, raised
+  from `OmniAuth::AuthenticityTokenProtection` (part of every OmniAuth
+  2.x strategy's request phase, enabled by default). Confirmed it was the
+  same crash a real browser click hits by running a throwaway
+  `js: true` Capybara/Selenium spec that actually clicked "Login" from
+  the root page.
+- Root cause: OmniAuth 2.x's request phase (`/auth/:provider`) is CSRF-
+  guarded independent of anything Rails-specific. A real Rails app
+  satisfies this invisibly via the `omniauth-rails_csrf_protection` gem
+  (installed in essentially every modern Rails+OmniAuth app for this
+  exact reason), which auto-embeds a valid token through Rails' own form
+  helpers. The ported "Login" link (app/templates/shared/_menu.html.erb)
+  carried this over as a bare `<a href="/auth/entra_id"
+  data-method="post">` -- same shape as Rails, but with *no token at
+  all* -- so every real click was unconditionally denied, regardless of
+  credentials.
+- Traced a second, compounding issue while reproducing this: OmniAuth's
+  own graceful failure path (redirect to `/auth/failure`) only fires
+  when `ENV['RACK_ENV'] != "development"`; a spawned server process
+  (`rackup`/`puma`, including a JS-capable Capybara driver's own
+  embedded server) defaults `RACK_ENV` to `"development"`, so the same
+  failure crashes raw there instead of degrading gracefully -- while a
+  plain in-process `Rack::Test` request spec (`RACK_ENV` left unset)
+  would have shown a clean 302 and hidden the bug entirely. This is why
+  the real click-through repro (not just a request spec) mattered.
+- Fixed both:
+  - Added `omniauth_authenticity_token(path, verb:)` to
+    app/views/helpers.rb, generating the token via
+    `Rack::Protection::AuthenticityToken.token(session, path:, method:)`
+    -- not `OmniAuth::AuthenticityTokenProtection.token`, which inherits
+    a `self.token` class method that crashes (`new(nil)` misread as
+    `options`, not `app`) when called directly. Embedded the token as a
+    query param on the Login link's href in _menu.html.erb.
+  - Added a real `/auth/failure` route + a new
+    app/actions/omniauth_callbacks/failure.rb action (OmniAuth's own
+    default `on_failure` redirect target, previously unhandled) so any
+    future strategy failure -- not just this one -- degrades to a flash
+    message and a redirect home instead of a 404 or a raw crash.
+- Verified the fix at every layer: the real click-through spec no longer
+  crashes (lands back on the home page with a sensible flash message);
+  an in-process repro with `OmniAuth.config.test_mode = false` now
+  produces a correct 302 to the real
+  `https://login.microsoftonline.com/...` authorize endpoint (using the
+  placeholder dev credentials from config/settings.rb -- a real Azure
+  App registration is a separate, already-documented limitation, not
+  this bug).
+- Added regression coverage: spec/requests/omniauth_login_spec.rb (the
+  real server-rendered Login link's token is accepted; a token-less POST
+  degrades gracefully to `/auth/failure`; the real, non-test-mode request
+  phase redirects to Microsoft rather than crashing, via a
+  `:no_omniauth_test_mode` around-hook tag added to
+  spec/support/omniauth.rb) and
+  spec/actions/omniauth_callbacks/failure_spec.rb.
+- Final state: 156 examples, 0 failures, 0 pending; `bundle exec yard
+  doc` -> 99.32% documented.
+
+------------------------------------------------------------------------
+14. "can you update the skill with the correct way to convert login?"
+------------------------------------------------------------------------
+- Updated the rails-to-hanami skill itself (/usr/src/app/.claude/skills/
+  rails-to-hanami/references/layer-mapping.md, §4 Authentication) with
+  two new subsections distilled from step 13's investigation, so the
+  next conversion that includes an OmniAuth login link doesn't have to
+  rediscover this the hard way:
+  - "The Login link needs a real CSRF token, or it will always be
+    denied" -- the `AuthenticityTokenProtection` mechanism, why a
+    literally-ported Rails login link has no token, and the working
+    `Rack::Protection::AuthenticityToken.token(session, ...)` helper
+    pattern (including the `OmniAuth::AuthenticityTokenProtection.token`
+    `new(nil)` pitfall to avoid).
+  - "Give OmniAuth's own failure redirect somewhere to land" -- the
+    missing `/auth/failure` route/action, the `RACK_ENV`-dependent
+    raw-crash-vs-graceful-redirect split, and a pointed note that a
+    request spec alone can pass while the real (server-spawned) failure
+    path still crashes -- a `js: true` system-spec click-through is what
+    actually catches this class of bug.
+  - Fixed two stale internal section references along the way (a wrong
+    §13 citation that should have been §15; a dangling pointer to a
+    rails-ujs section the skill doesn't actually have) and updated the
+    file's intro paragraph, which previously credited only §§13-15 to
+    this second (repecwp) migration, to also credit this new §4 material
+    to it.
+
 ========================================================================
 END STATE
 
@@ -395,12 +483,14 @@ repecwp_hanami/ is a working Hanami 3 app covering all four repecwp
 models (Archive, Paper, Series, User) end to end: migrations -> relations
 -> repos -> structs -> actions -> views -> templates, running against a
 real Postgres database, with sessions/flash, a plain (non-Devise/Warden)
-OmniAuth-backed auth scheme matching the real Rails app's own, static CSS
-and vendored-JS serving (jQuery, tablesorter, Vue, lux-styleguidist), a
-real JS-capable Capybara driver (`:selenium_headless`) with AXE
-accessibility auditing, dual-format (HTML + legacy ReDIF plain-text)
-rendering for the archives/series index actions, and a full RSpec suite
-(152 examples, 0 failures, 0 pending) plus 99.31%-documented YARD docs.
+OmniAuth-backed auth scheme matching the real Rails app's own (with a
+real, CSRF-valid "Login" link and a graceful `/auth/failure` landing
+spot -- see step 13), static CSS and vendored-JS serving (jQuery,
+tablesorter, Vue, lux-styleguidist), a real JS-capable Capybara driver
+(`:selenium_headless`) with AXE accessibility auditing, dual-format
+(HTML + legacy ReDIF plain-text) rendering for the archives/series index
+actions, and a full RSpec suite (156 examples, 0 failures, 0 pending)
+plus 99.32%-documented YARD docs.
 
 Not ported, each for a specific named reason rather than by omission:
 - `.json.jbuilder` alternate-format views (a separate Tilt-wiring concern
@@ -412,3 +502,12 @@ Not ported, each for a specific named reason rather than by omission:
   SCSS/JS compilation) -- the compiled output (CSS, vendored JS/CSS
   libraries) is served directly via Rack::Static instead.
 - The dead, unreferenced shared/navigation.html.erb partial.
+- A real Azure/Entra App registration -- config/settings.rb's
+  entra_client_id/secret/tenant_id remain dev placeholders, so a real
+  (non-test-mode) login redirects correctly to Microsoft but can't
+  actually complete a round trip against a real tenant.
+
+Beyond the repecwp_hanami app itself, step 14 also updated the shared
+rails-to-hanami skill (/usr/src/app/.claude/skills/rails-to-hanami/),
+which outlives this one conversion -- its §4 now carries the Login-link
+CSRF/failure-route guidance forward to whatever gets converted next.

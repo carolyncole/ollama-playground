@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../app/assets/js/app.js"],
+  "sourcesContent": ["import \"../css/app.css\";\n\n// Rails' `link_to ..., method: :delete, data: { confirm: \"...\" }` relies on rails-ujs to\n// intercept the click and submit a hidden form; Hanami has no UJS equivalent, and Hanami's\n// default Content Security Policy (script-src 'self') blocks inline `onclick` handlers, so\n// this is wired up as a delegated listener here instead.\ndocument.addEventListener(\"click\", (event) => {\n  const trigger = event.target.closest(\"[data-confirm]\");\n  if (!trigger) return;\n\n  event.preventDefault();\n  if (window.confirm(trigger.dataset.confirm)) {\n    document.getElementById(trigger.dataset.confirmForm).submit();\n  }\n});\n"],
+  "mappings": "MAMA,SAAS,iBAAiB,QAAUA,GAAU,CAC5C,IAAMC,EAAUD,EAAM,OAAO,QAAQ,gBAAgB,EAChDC,IAELD,EAAM,eAAe,EACjB,OAAO,QAAQC,EAAQ,QAAQ,OAAO,GACxC,SAAS,eAAeA,EAAQ,QAAQ,WAAW,EAAE,OAAO,EAEhE,CAAC",
+  "names": ["event", "trigger"]
+}

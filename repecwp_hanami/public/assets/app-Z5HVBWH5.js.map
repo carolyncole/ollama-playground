@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../app/assets/js/app.js"],
+  "sourcesContent": ["window.__minimalTest = true;\n"],
+  "mappings": "MAAA,OAAO,cAAgB",
+  "names": []
+}

@@ -30,4 +30,14 @@ end
 
 RSpec.configure do |config|
   config.include SignInHelper, type: :feature
+
+  # For the one spec that needs OmniAuth's *real* (non-test-mode) request
+  # phase -- building an actual provider-redirect URL -- rather than the
+  # test-mode short-circuit every other spec in this file relies on.
+  config.around(:each, :no_omniauth_test_mode) do |example|
+    OmniAuth.config.test_mode = false
+    example.run
+  ensure
+    OmniAuth.config.test_mode = true
+  end
 end
