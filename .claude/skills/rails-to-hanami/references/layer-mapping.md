@@ -1,6 +1,6 @@
 # Layer-by-layer mapping, with real before/after code
 
-All snippets below are lightly adapted from an actual completed migration (`pulibrary/orcid_princeton` → `pulibrary/orcid_princeton_hanami`), not invented for illustration. Where a Rails snippet is shown, it's the literal code that was ported; where only Hanami is shown, the Rails equivalent was materially the same shape (e.g. rake task bodies). §§13-16, and the Login-link CSRF/failure-route material partway through §4, are the exception — that first migration's PR history never had to show them (sessions, static assets, and the `hanami` CLI itself were already set up long before the PRs this skill was built from, and its own OmniAuth login flow was never actually clicked through end to end by a real browser in CI, and its actions' `params do` schemas were never actually enforced against invalid input), so that material comes from separately porting a second, much simpler Rails app's one CRUD resource (plus a real SSO login, plus real params validation) all the way through on Hanami 3 and writing down what broke.
+All snippets below are lightly adapted from an actual completed migration (`pulibrary/orcid_princeton` → `pulibrary/orcid_princeton_hanami`), not invented for illustration. Where a Rails snippet is shown, it's the literal code that was ported; where only Hanami is shown, the Rails equivalent was materially the same shape (e.g. rake task bodies). §§13-17, and the Login-link CSRF/failure-route material partway through §4, are the exception — that first migration's PR history never had to show them (sessions, static assets, and the `hanami` CLI itself were already set up long before the PRs this skill was built from, its own OmniAuth login flow was never actually clicked through end to end by a real browser in CI, its actions' `params do` schemas were never actually enforced against invalid input, its forms were apparently never converted off hand-written HTML onto `Hanami::Helpers::FormHelper`, and it never hit a case where the original `.json.jbuilder` templates it would have ported were simply gone), so that material comes from separately porting a second, much simpler Rails app's one CRUD resource (plus a real SSO login, plus real params validation, plus a real form-helpers conversion, plus a from-scratch JSON format once the jbuilder originals turned out to be unrecoverable) all the way through on Hanami 3 and writing down what broke.
 
 ## Table of contents
 1. Directory structure
@@ -8,7 +8,7 @@ All snippets below are lightly adapted from an actual completed migration (`puli
 3. Controllers → Actions
 4. Authentication (Devise/OmniAuth → Warden/OmniAuth)
 5. Authorization (rolify → relations + struct + guard hook)
-6. JSON rendering (jbuilder kept, wired through Tilt)
+6. JSON rendering (jbuilder kept, wired through Tilt — or serialized directly when there's no template to keep)
 7. Views/templates (ERB kept, view class becomes a presenter)
 8. Rake tasks
 9. Testing
@@ -19,6 +19,7 @@ All snippets below are lightly adapted from an actual completed migration (`puli
 14. Serving static files without `hanami-assets`
 15. Sessions and flash — not automatic
 16. `params do ... end` — declaring a schema doesn't enforce it
+17. Form helpers (`Hanami::Helpers::FormHelper`) instead of hand-written HTML
 
 ---
 
@@ -175,6 +176,10 @@ Key differences from a Rails controller action:
 A plain `expose :key` with no block defaults to `nil` if the action never sets that exposure — it's `input.fetch(name) { nil }` under the hood, not a required argument. And `expose(:key) { ... }` with a block that takes no parameters *always* runs that block, ignoring whatever the action passed for `:key` — useful for a view that needs a value with no real-world equivalent (see §7's blank-new-record pattern).
 
 `response.redirect_to` halts the request before the auto-render check ever runs, so it's safe to call from an action whose name still has a paired view sitting around unused (e.g. a `destroy` action some generator also scaffolded a view for) — it will never accidentally render.
+
+**`Hanami::Action` instances are frozen after construction** — a `before` hook can't do `@current_user = ...`; it has no instance state of its own to mutate. Use the mutable `Response` for anything a later hook or `handle` needs to read back (`response[:current_user] = ...`), never an ivar. If a view needs that same value, don't rely on `response[:current_user]` for it either — have the view's own `expose` block recompute it independently (see §7); treat the response-stashed value as private state for the action's own hooks (e.g. `require_authentication`'s redirect decision), not a channel to the view.
+
+**Auto-render doesn't forward `response.format`.** The default post-`handle` render (used whenever `handle` doesn't call `response.render` itself) renders the paired view at whatever format Hanami inferred from the request — it does not read back a format an action set during `handle`. An action serving more than one format (§6) must keep its explicit `response.render(view, format: response.format)` call; don't assume switching that action over to the exposure-based pattern used everywhere else lets you drop it.
 
 Shared behavior (auth checks, current_user, version info) lives on the app-wide base `Action`, used via `before`:
 ```ruby
@@ -402,6 +407,28 @@ get '/users/:id', to: 'user.show', as: :user
 get '/users/:id.json', to: 'user.show', as: :user_json
 ```
 
+**If the original `.json.jbuilder` templates aren't actually available to port** (lost before the migration started, never committed anywhere reachable, or you're adding a JSON format the Rails app never had), don't try to reconstruct their exact shape from guesswork — that's a product decision (what fields, what nesting) nobody but the user can make, so ask rather than invent one. A reasonable option to offer: skip jbuilder/Tilt entirely and serialize the model's own struct straight to JSON. This is simpler than the jbuilder route, not a lesser substitute — reach for it by default when there's no original template shape to match, HTML/plain-text rendering, not JSON, is a port's primary focus:
+```ruby
+# app/actions/users/show.rb
+class Show < Bookshelf::Action
+  include Deps['repos.user_repo']
+
+  config.formats.register(:json, 'application/json')
+  config.formats.accept :html, :json
+
+  def handle(request, response)
+    return unless response.format == :json
+
+    response.body = user_repo.get(request.params[:id]).to_h.to_json
+  end
+end
+```
+This bypasses the view/template layer completely for the JSON branch — there's no JSON template to pair it with, so the action fetches and serializes directly, even on an action whose HTML path otherwise leaves data-fetching to the View (§7). Add the repo dependency to the action specifically for this, even if the View already holds its own copy for the HTML render.
+
+`Dry::Struct#to_h` (aliased `#to_hash`) already recurses through combined associations — a struct loaded via `repo.combine(:series)` serializes its nested `series` as a nested hash, not a raw struct object, and an array of combined records serializes as an array of hashes, so `records.map(&:to_h).to_json` / `record.to_h.to_json` just works with no manual hash-building. Verify there's no accidental cycle before trusting this on a bidirectional association (e.g. a `paper.series` combined with its own `papers`) — in practice ROM's `combine` only nests one level per query, so a paper's nested `series` won't itself carry a `papers` array back, but confirm this for real (a throwaway script or spec dumping the actual `to_h` output) rather than assuming, since an unexpected cycle here would blow the stack via `#to_json`.
+
+**Prefer standard `Accept`-header content negotiation over the extension-based `.json`-in-the-URL trick shown above, unless you specifically need to match a legacy URL scheme.** `config.formats.accept :html, :json` alone is enough — Hanami negotiates the response format from the request's `Accept` header automatically, and does so *before* any `before` hook or `handle` runs (confirmed by reading `Hanami::Action#call` in the gem source: the response's initial content type is computed from `request.accept_header?` ahead of `_run_before_callbacks`/`handle`). This means a plain `response.format == :json` check in `handle` is sufficient; no `set_format_for_json_extension`-style hook, no second route, no `:id.json` string-parsing needed. The extension-in-path approach above (and the `.rdf` pattern in the Login-link material and §16's examples) is only necessary when the Rails app being ported actually used `get '/users/:id.json'`-style routes and you need to preserve those exact URLs — for a fresh JSON endpoint, Accept-header negotiation is less code and more RESTful.
+
 ---
 
 ## 7. Views/templates: ERB stays, the "View" class becomes a presenter
@@ -422,7 +449,25 @@ end
 ```
 This is a direct replacement for a Rails helper method (`UsersHelper#display_name_for`) — the logic moves from a shared helper module into an `expose` block scoped to the one view that needs it. Use `expose :name, layout: true` for anything the shared layout itself needs (current_user, flash, nav state).
 
+**Prefer having the View fetch its own display data, rather than the action fetching it and handing it over.** A View class can `include Deps['repos.user_repo']` exactly like an action or operation can, and read straight off a repo inside its own `expose` block:
+```ruby
+class Show < OrcidPrinceton::View
+  include Deps['repos.user_repo']
+
+  expose(:user) { |id:| user_repo.get(id) }
+end
+```
+This keeps the action's job narrow — params validation, auth, calling operations/repos for anything that *writes* or can fail, then redirect/render — and keeps read-side display data close to the template that actually renders it, instead of threaded through `response[:key] = ...` on the action's behalf. Reach for the action-sets-the-exposure style only where the action already has the value in hand as a side effect of something else it did (e.g. a newly-created record's id, needed for a redirect *and* a flash message).
+
 `app/views/context.rb` (`Hanami::View::Context` subclass) is available for logic every template needs regardless of which View rendered it — but keep it to pure, side-effect-free helpers. Don't put repo/DB lookups there (see the `current_user` mistake in §4); prefer `expose` on the specific View class.
+
+**`app/views/helpers.rb`'s `Helpers` module is mixed into `Hanami::View::Scope` (what a template's bare method calls resolve against), not into `Hanami::View::Context` and not into the `View` class itself.** A bare helper call works fine from inside a template (`<%= format_date(paper.creationdate) %>`) because the template renders through a `Scope`. The same call does **not** work from inside a View's own `expose` block — `self` there is the View instance, which has no `Helpers` methods, so `NoMethodError`. Two ways to fix it, pick based on whether the helper needs anything from the request:
+- If the helper is pure (no `session`/`request` dependency), `include OrcidPrinceton::Views::Helpers` directly into the base `View` class — now it's callable from any `expose` block too, not just templates.
+- If the helper needs request-scoped state (e.g. `session`), give it an explicit keyword parameter defaulting to the implicit call (`def some_helper(session: self.session)`) — this lets a template keep calling it bare (`session` resolves for free via `Scope`) while a View's `expose` block passes it explicitly (`some_helper(session: context.session)`), since the View itself can't resolve a bare `session` call the way `Scope` can.
+
+**Rendering a partial only passes it the locals you explicitly give it — it does not inherit the parent template's other exposures.** `render "form", book: book` hands the `form` partial exactly `book`, nothing else; if the partial's own logic also needs `form_action`/`submit_label`/anything else the parent view exposed, every `render "form", ...` call site has to repeat those locals explicitly, even though the parent template already had them in scope. This is easy to miss until a partial used from several places (a `new.html.erb` and an `edit.html.erb` both rendering the same `_form` partial) breaks on exactly the call sites you didn't update.
+
+**When extracting logic that's embedded directly in a template** (not just the data-fetching §7 already covers, but conditionals, computed values, string-building, and especially a dynamic-dispatch loop like `(1..5).each { |n| book.public_send(:"author#{n}") }`): move it into an `expose` block (if it's per-record and needs no parameters) or a `Helpers` method (if it's a pure, reusable computation — e.g. the `checked`/`selected` ternaries a hand-written form repeats). A dynamic-dispatch loop over several similarly-named fields is usually best replaced by an `expose` returning a plain array of hashes the template just iterates, rather than a template reaching for `public_send` on a struct directly.
 
 `content_for`/`flash`/`routes`/`session`/`csrf_token` all come free on `Hanami::View::Context` — Rails' `content_for(:title) || "Default"` idiom ports completely unchanged, including the block form (`content_for :title do ... end`). Anything else a Rails view helper did (e.g. `dom_id`) is a one-line method on `app/views/helpers.rb`'s `Helpers` module, which Hanami mixes into the context automatically by naming convention (`<App>::Views::Helpers`) — no wiring required.
 
@@ -713,3 +758,37 @@ end
 - Once a schema is in place, delete the manual coercion code it replaces (`.to_i`, `== "true"`) — leaving both is dead, confusing duplication, not defense in depth.
 
 **Test it like any other behavior change**, not just by eyeballing the contract: add a spec per resource asserting a request missing a required field gets a 422 and creates nothing, and a spec asserting a non-integer `:id`/foreign-key gets a 422 instead of whatever used to happen (a crash, or a silent `0`). A quick throwaway spec exercising the handful of edge cases (missing required field, bad `:id` type, a legitimate partial update still working) before writing the permanent ones is a fast way to catch a wrong `required`/`optional` call before it's load-bearing.
+
+---
+
+## 17. Form helpers (`Hanami::Helpers::FormHelper`) instead of hand-written HTML
+
+Don't hand-write `<form>`/`<label>`/`<input>`/`<textarea>`/`<select>` markup for a ported Rails `simple_form_for`/`form_with` view. `Hanami::Helpers::FormHelper` — `form_for` plus its `FormBuilder` (`label`, `text_field`, `text_area`, `check_box`, `select`, `submit`) — is already mixed into every template's `Scope` (same `StandardHelpers` mixin that brings in the rest of `Hanami::Helpers`), so there's no new gem or config to add:
+```erb
+<%= form_for "book", form_action, method: form_method do |f| %>
+  <%= f.label "title" %>
+  <%= f.text_field "title" %>
+
+  <%= f.label "suppress" %>
+  <%= f.check_box "suppress", checked_value: "true", unchecked_value: "false" %>
+
+  <%= f.label "series_id" %>
+  <%= f.select "series_id" do |s| %>
+    <% all_series.each { |series| s.option series.id, series.name } %>
+  <% end %>
+
+  <%= f.submit submit_label %>
+<% end %>
+```
+What this buys you over hand-written markup:
+- `form_for(base_name, url, method:)` builds the hidden `_method`-override field itself whenever `method:` isn't GET/POST — delete the manual `<% if persisted? %><input type="hidden" name="_method" value="patch"><% end %>` your port would otherwise carry over, and replace a `persisted?` exposure with a plain `form_method` ("post"/"patch") one feeding `form_for` directly.
+- `check_box` auto-sets `checked="checked"` and `select` auto-sets `selected="selected"` on the matching `<option>`, both by resolving the field's current value the same way `text_field` does (see `Values#dig`, below) — delete any hand-rolled `checked`/`selected` ternary helper once every call site is converted.
+- Field values pre-fill automatically off either the current request params or the locals passed to the template — Rails' "the form just shows the current record's values" behavior, for free.
+
+**The field name you pass to `f.text_field`/etc. must NOT repeat the `base_name` you gave `form_for`.** `form_for("book", ...)` already prefixes every field internally — `f.text_field("title")` renders `name="book[title]"` / `id="book-title"`. Writing `f.text_field("book.title")` (an easy mistake if you're pattern-matching on `form_for`'s own doc examples, which show the *field* name as a bare attribute, not the doubled form seen here) double-prefixes everything: `name="book[book][title]"`, `id="book-book-title"`. This is caught immediately by any spec asserting on the rendered `name=`/`id=` attribute — if you see a doubled segment like that, this is the cause.
+
+**`FormBuilder` resolves a field's current value via `Hanami::Helpers::FormHelper::Values#dig`**, which looks the dotted field name up against either the request params or the template's own locals, calling `public_send` on a struct automatically. This means a per-record struct's fields (`paper.author1first`, `paper.title`, ...) are available to the builder with no manual wiring — if your port had built an `expose`d array of hashes specifically to avoid a template calling `public_send` with an interpolated method name (the dynamic-dispatch pattern called out in §7), revisit whether it's still needed once the form itself is converted to `form_for`; the builder may already do that resolution for you.
+
+**`check_box`'s default checked/unchecked values are `"1"`/`"0"`, not `"true"`/`"false"`.** If the action on the other end does its own string-equality coercion (`attributes[:suppress] = params[:suppress] == "true"`, a common carryover from a Rails checkbox convention — or better, a `.maybe(:bool)` field in a `params do` schema per §16, which already accepts both conventions), pass `checked_value: "true", unchecked_value: "false"` explicitly to match, rather than silently changing what gets submitted.
+
+**A generated `id` attribute uses dashes (`book-title`), not the underscores a hand-written Rails-style id convention might have used (`book_title`).** Before converting, check whether anything depends on the old scheme — CSS selectors, JS `document.getElementById`, or specs that locate fields by id rather than by label text (`find("#book_title")` vs. the more common, more resilient `fill_in "Title"`) — and update those call sites if so. Capybara's own `fill_in`/`check`/`select` matchers resolve by label text by default, so a spec suite written that way needs no changes at all.
