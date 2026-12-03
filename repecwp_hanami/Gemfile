@@ -42,4 +42,8 @@ group :test do
   # Web integration
   gem "capybara"
   gem "rack-test"
+  gem "selenium-webdriver"
+
+  # Accessibility auditing (axe-core) for system specs
+  gem "axe-core-rspec"
 end
