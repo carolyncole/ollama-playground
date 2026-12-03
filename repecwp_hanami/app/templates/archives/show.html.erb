@@ -1,0 +1,23 @@
+<div id="notice"><%= flash[:notice] %></div>
+
+<dl>
+   <dt>Handle</dt>
+   <dd><%= archive.handle %></dd>
+
+   <dt>Name</dt>
+   <dd><%= archive.name %></dd>
+
+   <dt>Maintainer Email</dt>
+   <dd><%= archive.maintainer_email %></dd>
+
+   <dt>Description</dt>
+   <dd><%= archive.description %></dd>
+
+   <dt>URL</dt>
+   <dd><%= archive.url %></dd>
+ </dl>
+
+<% if current_user&.admin? %>
+   <%= link_to "Edit", "/archives/#{archive.id}/edit" %>
+<% end %>
+<%= link_to "Back", "/archives" %>

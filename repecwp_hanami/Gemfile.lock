@@ -191,6 +191,13 @@ GEM
       concurrent-ruby (~> 1.0)
       dry-core (~> 1.0, < 2)
       dry-transformer (~> 1.0, < 2)
+    hanami-view (3.0.3)
+      dry-configurable (~> 1.4)
+      dry-core (~> 1.0)
+      dry-inflector (~> 1.0, < 2)
+      temple (~> 0.10.0, >= 0.10.2)
+      tilt (~> 2.3)
+      zeitwerk (~> 2.6)
     hanami-webconsole (3.0.1)
       better_errors (~> 2.10, >= 2.10.1)
       binding_of_caller (~> 2.0)
@@ -346,7 +353,9 @@ GEM
       bigdecimal
     shellany (0.0.1)
     strscan (3.1.8)
+    temple (0.10.7)
     thor (1.5.0)
+    tilt (2.10.0)
     timeout (0.6.1)
     transproc (1.1.1)
     tsort (0.2.0)
@@ -386,6 +395,7 @@ DEPENDENCIES
   hanami-reloader (~> 3.0.0)
   hanami-router (~> 3.0.0)
   hanami-rspec (~> 3.0.0)
+  hanami-view (~> 3.0.0)
   hanami-webconsole (~> 3.0.0)
   i18n (~> 1.14)
   pg
@@ -460,6 +470,7 @@ CHECKSUMS
   hanami-router (3.0.1) sha256=529d1bac93cbd842a2e0b7f916e0a19c9dcf269425ff281f53d060ec14a7ef0d
   hanami-rspec (3.0.0) sha256=14d3ffb2dd4b5a028007ddf5442028c3d05ea8126c95def1cd83c23fd3c82ee7
   hanami-utils (3.0.1) sha256=0d46181bd86115127a04a6d0481df819eb558714ce58c6b4da7e0bb65c5dcd9b
+  hanami-view (3.0.3) sha256=aba79f0ee943526eb7589776901682693800029bab6f30bf430de2eeb845a85f
   hanami-webconsole (3.0.1) sha256=71b361dc081710fbc5cd2866c3dc4737e353de550a11d881a4bba48800759de3
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
   ice_nine (0.11.2) sha256=5d506a7d2723d5592dc121b9928e4931742730131f22a1a37649df1c1e2e63db
@@ -537,7 +548,9 @@ CHECKSUMS
   sequel (5.111.0) sha256=ecb5490d8d79f630bf95ee8ce6d1bb0b5a276adcbd7b23e038ac53ce4235890e
   shellany (0.0.1) sha256=0e127a9132698766d7e752e82cdac8250b6adbd09e6c0a7fbbb6f61964fedee7
   strscan (3.1.8) sha256=aae2db611a225559f21ffbb71765c9a4e60fd262534a9ea84f4f11c7f32f679e
+  temple (0.10.7) sha256=369fe560adb6534674ce232899c2232df614bcb29c5359b05efedff7a57ed9c0
   thor (1.5.0) sha256=e3a9e55fe857e44859ce104a84675ab6e8cd59c650a49106a05f55f136425e73
+  tilt (2.10.0) sha256=b8c832e193e7e1c70a05d1c7154702499982d383c510c89d53127be468bba4f7
   timeout (0.6.1) sha256=78f57368a7e7bbadec56971f78a3f5ecbcfb59b7fcbb0a3ed6ddc08a5094accb
   transproc (1.1.1) sha256=b2f9a85ecaf7064f0b3893ffac929de9fd713b13f5aaf822b0bd091fd6f5c8c2
   tsort (0.2.0) sha256=9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f

@@ -1,0 +1,16 @@
+<%# Ported from the Rails app's app/views/pul-assets/_menu.html.erb. Rendered
+    from the layout (app/templates/layouts/app.html.erb), so `current_user`
+    comes from the layout-exposed value every view provides (see app/view.rb).
+    `priarch_path`/`priseri_path` (Rails route helpers) become literal paths;
+    there's no `script_name` sub-path-deployment concept ported here. %>
+<lux-menu-bar type="main-menu" :menu-items="[
+  {name: 'RDF Files', children: [
+    {name: 'Archive Description', href: '/priarch.rdf'},
+    {name: 'Series Listings', href: '/priseri.rdf'},
+  ]},
+  <% if current_user %>
+    {name: 'Logout <%= current_user.uid %>', href: '/logout'},
+  <% else %>
+    {name: 'Login', href: '/auth/entra_id', method: 'post'},
+  <% end %>
+]"/>

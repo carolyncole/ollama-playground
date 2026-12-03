@@ -1,0 +1,8 @@
+<h1>Editing Archive</h1>
+
+<% if current_user&.admin? %>
+  <%= render "form", archive: archive, submit_label: "Update Archive" %>
+<% end %>
+
+<%= link_to "Show", "/archives/#{archive.id}" %> |
+<%= link_to "Back", "/archives" %>

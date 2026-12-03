@@ -1,0 +1,14 @@
+<h1>Editing Paper</h1>
+
+<% if current_user&.admin? %>
+  <p>
+    <%= tag.form(action: "/papers/#{paper.id}", method: "post", class: "inline") do %>
+      <%= tag.input(type: "hidden", name: "_method", value: "delete") %>
+      <%= tag.button("Delete Paper", type: "submit", class: "button warning") %>
+    <% end %>
+  </p>
+  <%= render "form", paper: paper, all_series: all_series, submit_label: "Update Paper" %>
+<% end %>
+
+<%= link_to "Back", "/papers", class: "button pul-icon-back" %> |
+<%= link_to "Show", "/papers/#{paper.id}", class: "button" %>

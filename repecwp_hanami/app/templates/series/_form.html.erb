@@ -1,0 +1,50 @@
+<%# Ported from the Rails app's simple_form_for-based series/_form.html.erb.
+    Only the fields `series_params` permits get a field here -- same as
+    Rails, `pri_handle`/`base_url` have no inputs even though they're real
+    columns. %>
+<%= tag.form(action: series.id ? "/series/#{series.id}" : "/series", method: "post") do %>
+  <% if series.id %>
+    <%= tag.input(type: "hidden", name: "_method", value: "patch") %>
+  <% end %>
+
+  <div class="form-group">
+    <%= tag.label("Name", for: "series-name") %>
+    <%= tag.input(type: "text", name: "series[name]", id: "series-name", value: series.name, placeholder: "Name") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Provider name", for: "series-provider_name") %>
+    <%= tag.input(type: "text", name: "series[provider_name]", id: "series-provider_name", value: series.provider_name, placeholder: "Provider Name") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Provider homepage", for: "series-provider_homepage") %>
+    <%= tag.input(type: "text", name: "series[provider_homepage]", id: "series-provider_homepage", value: series.provider_homepage, placeholder: "Provider Homepage") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Provider institution", for: "series-provider_institution") %>
+    <%= tag.input(type: "text", name: "series[provider_institution]", id: "series-provider_institution", value: series.provider_institution, placeholder: "Provider Institution") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Maintainer name", for: "series-maintainer_name") %>
+    <%= tag.input(type: "text", name: "series[maintainer_name]", id: "series-maintainer_name", value: series.maintainer_name, placeholder: "Maintainer Name") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Maintainer email", for: "series-maintainer_email") %>
+    <%= tag.input(type: "text", name: "series[maintainer_email]", id: "series-maintainer_email", value: series.maintainer_email, placeholder: "Maintainer Email") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Series type", for: "series-series_type") %>
+    <%= tag.input(type: "text", name: "series[series_type]", id: "series-series_type", value: series.series_type, placeholder: "Series Type") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Handle", for: "series-handle") %>
+    <%= tag.input(type: "text", name: "series[handle]", id: "series-handle", value: series.handle, placeholder: "Handle") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Sectionurlid", for: "series-sectionurlid") %>
+    <%= tag.input(type: "text", name: "series[sectionurlid]", id: "series-sectionurlid", value: series.sectionurlid, placeholder: "Section URL ID") %>
+  </div>
+
+  <div class="form-actions">
+    <%= tag.button(submit_label, type: "submit") %>
+  </div>
+<% end %>

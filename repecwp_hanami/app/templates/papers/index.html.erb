@@ -1,0 +1,44 @@
+<div id="notice"><%= flash[:notice] %></div>
+
+<h1>Listing Papers</h1>
+
+<%= link_to "Add New Paper", "/papers/new", class: "button pul-icon-add pull-right" %>
+
+<table class="tablesorter">
+  <thead>
+    <tr>
+      <th>Title</th>
+      <th>Creationdate</th>
+      <th>Sectionurlid</th>
+      <th>Papernumber</th>
+      <th>Filefunction</th>
+      <th>Jel</th>
+      <th>Keywords</th>
+      <th>Suppress</th>
+      <th colspan="3" class="filter-false"></th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <% papers.each do |paper| %>
+      <tr>
+        <td id="title"><%= paper.title %></td>
+        <td><%= paper.creationdate %></td>
+        <td><%= paper.sectionurlid %></td>
+        <td class="wordbreak"><%= paper.papernumber %></td>
+        <td><%= paper.filefunction %></td>
+        <td><%= paper.jel %></td>
+        <td><%= paper.keywords %></td>
+        <td><%= paper.suppress %></td>
+        <td><%= link_to "Show", "/papers/#{paper.id}" %></td>
+        <td><%= link_to "Edit", "/papers/#{paper.id}/edit" %></td>
+        <td>
+          <%= tag.form(action: "/papers/#{paper.id}", method: "post") do %>
+            <%= tag.input(type: "hidden", name: "_method", value: "delete") %>
+            <%= tag.button("Destroy", type: "submit") %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

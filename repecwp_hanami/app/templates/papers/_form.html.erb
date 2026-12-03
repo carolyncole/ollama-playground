@@ -1,0 +1,78 @@
+<%# Ported from the Rails app's simple_form_for-based papers/_form.html.erb.
+    Hand-written with the `tag` builder, same pattern as archives/_form.html.erb
+    and series/_form.html.erb -- this Hanami install has no form_for. %>
+<%= tag.form(action: paper.id ? "/papers/#{paper.id}" : "/papers", method: "post", class: "form-horizontal") do %>
+  <% if paper.id %>
+    <%= tag.input(type: "hidden", name: "_method", value: "patch") %>
+  <% end %>
+
+  <div class="form-group">
+    <%= tag.label("Title", for: "paper-title", class: "form-label") %>
+    <%= tag.input(type: "text", name: "paper[title]", id: "paper-title", value: paper.title, placeholder: "Title") %>
+  </div>
+  <div class="form-group">
+    <span class="form-label">Author(s)</span>
+    <% (1..5).each do |n| %>
+      <div class="form-inline">
+        <%= tag.label("Author #{n} first name", for: "paper-author#{n}first", class: "visually-hidden") %>
+        <%= tag.input(type: "text", name: "paper[author#{n}first]", id: "paper-author#{n}first", value: paper.public_send(:"author#{n}first"), placeholder: "First Name") %>
+
+        <%= tag.label("Author #{n} middle name", for: "paper-author#{n}mid", class: "visually-hidden") %>
+        <%= tag.input(type: "text", name: "paper[author#{n}mid]", id: "paper-author#{n}mid", value: paper.public_send(:"author#{n}mid"), placeholder: "Middle Name") %>
+
+        <%= tag.label("Author #{n} last name", for: "paper-author#{n}last", class: "visually-hidden") %>
+        <%= tag.input(type: "text", name: "paper[author#{n}last]", id: "paper-author#{n}last", value: paper.public_send(:"author#{n}last"), placeholder: "Last Name") %>
+
+        <%= tag.label("Author #{n} workplace", for: "paper-author#{n}workplace", class: "visually-hidden") %>
+        <%= tag.input(type: "text", name: "paper[author#{n}workplace]", id: "paper-author#{n}workplace", value: paper.public_send(:"author#{n}workplace"), placeholder: "Workplace") %>
+      </div>
+    <% end %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Abstract", for: "paper-abstract", class: "form-label") %><br>
+    <%= tag.textarea(paper.abstract, name: "paper[abstract]", id: "paper-abstract", placeholder: "Abstract", rows: "10", cols: "100") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Creationdate", for: "paper-creationdate", class: "form-label") %><br>
+    <%= tag.input(type: "text", name: "paper[creationdate]", id: "paper-creationdate", value: paper.creationdate, placeholder: "Creation Date") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Sectionurlid", for: "paper-sectionurlid", class: "form-label") %><br>
+    <%= tag.input(type: "text", name: "paper[sectionurlid]", id: "paper-sectionurlid", value: paper.sectionurlid, placeholder: "Section URL ID") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Papernumber", for: "paper-papernumber", class: "form-label") %><br>
+    <%= tag.input(type: "text", name: "paper[papernumber]", id: "paper-papernumber", value: paper.papernumber, placeholder: "Paper Number") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Url", for: "paper-url", class: "form-label") %><br>
+    <%= tag.input(type: "text", name: "paper[url]", id: "paper-url", value: paper.url, placeholder: "URL") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Filefunction", for: "paper-filefunction", class: "form-label") %><br>
+    <%= tag.input(type: "text", name: "paper[filefunction]", id: "paper-filefunction", value: paper.filefunction, placeholder: "File Function") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Jel", for: "paper-jel", class: "form-label") %><br>
+    <%= tag.input(type: "text", name: "paper[jel]", id: "paper-jel", value: paper.jel, placeholder: "Jel") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Keywords", for: "paper-keywords", class: "form-label") %><br>
+    <%= tag.input(type: "text", name: "paper[keywords]", id: "paper-keywords", value: paper.keywords, placeholder: "Keywords") %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Suppress", for: "paper-suppress", class: "form-label") %><br>
+    <%= tag.input(type: "checkbox", name: "paper[suppress]", id: "paper-suppress", value: "1", checked: paper.suppress) %>
+  </div>
+  <div class="form-group">
+    <%= tag.label("Series", for: "paper-series_id", class: "form-label") %><br>
+    <%= tag.select(name: "paper[series_id]", id: "paper-series_id") do %>
+      <% all_series.each do |s| %>
+        <%= tag.option(s.sectionurlid, value: s.id, selected: s.id == paper.series_id) %>
+      <% end %>
+    <% end %>
+  </div>
+  <div class="form-actions">
+    <%= tag.button(submit_label, type: "submit") %>
+  </div>
+<% end %>

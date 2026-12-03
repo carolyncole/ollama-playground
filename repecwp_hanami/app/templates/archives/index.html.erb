@@ -1,0 +1,36 @@
+<div id="notice"><%= flash[:notice] %></div>
+
+<h1>Listing Archives</h1>
+
+<% if current_user&.admin? %>
+  <%= link_to "Add New Archive", "/archives/new", class: "button pul-icon-add pull-right" %>
+<% end %>
+<table class="tablesorter">
+  <thead>
+    <tr>
+      <th>Handle</th>
+      <th>Name</th>
+      <th>Maintainer email</th>
+      <th>Description</th>
+      <th>Url</th>
+      <th colspan="3" class="filter-false"></th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <% archives.each do |archive| %>
+      <tr>
+        <td><%= archive.handle %></td>
+        <td><%= archive.name %></td>
+        <td><%= archive.maintainer_email %></td>
+        <td><%= archive.description %></td>
+        <td><%= archive.url %></td>
+        <td><%= link_to "RDF", "/archives/#{archive.id}.rdf" %></td>
+        <td><%= link_to "Show", "/archives/#{archive.id}" %></td>
+        <% if current_user&.admin? %>
+          <td><%= link_to "Edit", "/archives/#{archive.id}/edit" %></td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

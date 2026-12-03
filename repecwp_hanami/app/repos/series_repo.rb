@@ -7,13 +7,17 @@ module RepecwpHanami
     # Plain CRUD, ported from the Rails `Series` model, which added no
     # custom class methods on top of `ActiveRecord::Base`.
     class SeriesRepo < RepecwpHanami::DB::Repo
-      # @param id [Integer]
-      # @return [Structs::Series]
-      # @raise [ROM::TupleCountMismatchError] if no series has that id
-      def get(id) = series.by_pk(id).one!
+      # @return [ROM::Relation] the `series` relation, combined with its
+      #   `:papers` association
+      def series_with_papers = series.combine(:papers)
 
-      # @return [Array<Structs::Series>] every series
-      def all = series.to_a
+      # @param id [Integer]
+      # @return [Structs::Series] combined with its {Structs::Paper}s
+      # @raise [ROM::TupleCountMismatchError] if no series has that id
+      def get(id) = series_with_papers.by_pk(id).one!
+
+      # @return [Array<Structs::Series>] every series, each combined with its {Structs::Paper}s
+      def all = series_with_papers.to_a
 
       # @param attributes [Hash] column values for the new row; `created_at`/
       #   `updated_at` are set automatically

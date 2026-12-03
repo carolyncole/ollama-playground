@@ -1,0 +1,30 @@
+<%# Ported from the Rails app's series/show.rdf.erb. Rails' `blank?` has no
+    equivalent without ActiveSupport, so each is spelled out as
+    `nil? || empty?`. %>
+<% series.papers.each do |paper| %>
+Template-Type: ReDIF-Paper 1.0
+<% format_authors(paper).each do |author| %>
+Author-Name: <%= author[:name] %>
+Author-X-Name-First: <%= author[:fname] %>
+Author-X-Name-Last: <%= author[:lname] %>
+Author-Workplace-Name: <%= author[:workplace] %>
+<% end %>
+Title: <%= paper.title %>
+<% unless paper.abstract.nil? || paper.abstract.empty? %>
+Abstract: <%= paper.abstract %>
+<% end %>
+Creation-Date: <%= paper.creationdate %>
+File-URL: <%= paper.url %>
+<% unless paper.filefunction.nil? || paper.filefunction.empty? %>
+File-Function: <%= paper.filefunction %>
+<% end %>
+Number: <%= paper.wpid %>
+<% unless paper.jel.nil? || paper.jel.empty? %>
+Classification-JEL: <%= paper.jel %>
+<% end %>
+<% unless paper.keywords.nil? || paper.keywords.empty? %>
+Keywords: <%= paper.keywords %>
+<% end %>
+Handle: <%= format_handle(paper) %>
+
+<% end %>

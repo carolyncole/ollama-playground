@@ -1,0 +1,11 @@
+<%# Ported from the Rails app's archives/index.rdf.erb, which old /priarch.rdf
+    URLs route to (ArchivesController#index with format: rdf). Same `archives`
+    exposure as index.html.erb. %>
+<% archives.each do |archive| %>
+Template-type: ReDIF-Archive 1.0
+Handle: <%= archive.handle %>
+Name: <%= archive.name %>
+Maintainer-Email: <%= archive.maintainer_email %>
+Description: <%= archive.description&.strip %>
+URL: <%= archive.url %>
+<% end %>

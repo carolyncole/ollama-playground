@@ -1,0 +1,8 @@
+<h1>Editing Series</h1>
+
+<% if current_user&.admin? %>
+  <%= render "form", series: series, submit_label: "Update Series" %>
+<% end %>
+
+<%= link_to "Show", "/series/#{series.id}" %> |
+<%= link_to "Back", "/series" %>
