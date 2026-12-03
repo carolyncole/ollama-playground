@@ -2,10 +2,11 @@
 <html lang="en-US">
 <head>
   <title>Repec</title>
-  <%# stylesheet_link_tag/javascript_include_tag for a local "application" asset bundle are
-      dropped here -- this app has no hanami-assets pipeline yet (ported without --skip-assets
-      removed). The external lux-design-system/Vue tags below are unchanged: they're plain CDN
-      URLs, not asset-pipeline output. %>
+  <%# javascript_include_tag for a local "application" asset bundle is dropped here -- this app
+      has no hanami-assets pipeline. application.css below is the ported stylesheet, served as a
+      plain static file via the Rack::Static mount in config/app.rb. The external lux-design-system/
+      Vue tags are unchanged: they're plain CDN URLs, not asset-pipeline output. %>
+  <link rel="stylesheet" href="/application.css">
   <link rel="stylesheet" href="https://unpkg.com/lux-design-system@5.6.3/dist/style.css">
   <script src="https://unpkg.com/vue@3.5.6/dist/vue.global.prod.js"></script>
   <script src="https://unpkg.com/lux-design-system@5.6.3/dist/lux-styleguidist.iife.js"></script>
