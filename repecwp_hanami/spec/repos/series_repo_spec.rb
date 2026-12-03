@@ -11,6 +11,15 @@ RSpec.describe RepecwpHanami::Repos::SeriesRepo, :db do
     end
   end
 
+  describe "#all" do
+    it "lists every series" do
+      repo.create(name: "One")
+      repo.create(name: "Two")
+
+      expect(repo.all.map(&:name)).to contain_exactly("One", "Two")
+    end
+  end
+
   describe "#update" do
     it "updates the given attributes" do
       series = repo.create(name: "Old Name")

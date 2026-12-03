@@ -1,0 +1,8 @@
+--markup markdown
+--output-dir doc
+--readme README.md
+app/**/*.rb
+lib/**/*.rb
+config/app.rb
+config/settings.rb
+-

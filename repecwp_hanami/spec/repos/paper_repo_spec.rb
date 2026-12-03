@@ -19,6 +19,17 @@ RSpec.describe RepecwpHanami::Repos::PaperRepo, :db do
     end
   end
 
+  describe "#all" do
+    it "lists every paper, combined with its series" do
+      series = series_repo.create(name: "NBER")
+      repo.create(title: "One", series_id: series.id)
+      repo.create(title: "Two")
+
+      expect(repo.all.map(&:title)).to contain_exactly("One", "Two")
+      expect(repo.all.find { |p| p.title == "One" }.series.name).to eq("NBER")
+    end
+  end
+
   describe "#update" do
     it "updates the given attributes" do
       paper = repo.create(title: "Old Title")

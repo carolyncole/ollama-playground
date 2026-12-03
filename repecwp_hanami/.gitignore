@@ -1,3 +1,5 @@
 .env*.local
 log/*
 spec/examples.txt
+/doc/
+/.yardoc/
