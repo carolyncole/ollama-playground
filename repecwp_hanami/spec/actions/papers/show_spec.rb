@@ -29,4 +29,19 @@ RSpec.describe RepecwpHanami::Actions::Papers::Show, :db do
 
     expect(response.status).to eq(422)
   end
+
+  describe "the JSON format (Accept: application/json)" do
+    it "serializes the requested paper straight from its struct, including its combined series" do
+      series = series_repo.create(name: "Working Papers")
+      paper = paper_repo.create(series_id: series.id, title: "A Working Paper")
+
+      response = action.call({"id" => paper.id.to_s, "HTTP_ACCEPT" => "application/json"})
+
+      expect(response.status).to eq(200)
+      expect(response.headers["Content-Type"]).to eq("application/json; charset=utf-8")
+      body = JSON.parse(response.body.join)
+      expect(body).to include("id" => paper.id, "title" => "A Working Paper")
+      expect(body["series"]).to include("name" => "Working Papers")
+    end
+  end
 end

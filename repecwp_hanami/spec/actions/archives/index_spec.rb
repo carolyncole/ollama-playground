@@ -44,4 +44,18 @@ RSpec.describe RepecwpHanami::Actions::Archives::Index, :db do
       expect(body).not_to include("<html")
     end
   end
+
+  describe "the JSON format (Accept: application/json)" do
+    it "serializes every archive straight from its struct, with no HTML/layout involved" do
+      archive_repo.create(name: "Princeton Economics", handle: "RePEc:pu")
+
+      response = action.call("HTTP_ACCEPT" => "application/json")
+
+      expect(response.status).to eq(200)
+      expect(response.headers["Content-Type"]).to eq("application/json; charset=utf-8")
+      body = JSON.parse(response.body.join)
+      expect(body).to be_an(Array)
+      expect(body.first).to include("name" => "Princeton Economics", "handle" => "RePEc:pu")
+    end
+  end
 end
