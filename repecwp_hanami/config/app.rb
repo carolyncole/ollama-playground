@@ -62,6 +62,23 @@ module RepecwpHanami
     # by app.js's click handler rather than being a plain `<a href>` GET.
     OmniAuth.config.request_validation_phase = false
 
+    # Chrome enforces `form-action` across a form submission's entire
+    # redirect chain, not just its initial target (a stricter, deliberate
+    # CSP3-compliance choice Firefox doesn't make -- confirmed by reproducing
+    # the login flow in headless Firefox via Selenium, redirect to Microsoft
+    # included, with zero CSP violations there). Our POST to `/auth/entra_id`
+    # is same-origin and passes `form-action 'self'` on its own, but
+    # `OmniAuth::Strategies::OAuth2#request_phase` immediately 302s that POST
+    # to `https://login.microsoftonline.com/<tenant>/oauth2/v2.0/authorize`
+    # (omniauth-entra-id's `BASE_URL`) -- an external origin, which is what
+    # Chrome actually blocks: "Sending form data to
+    # 'http://.../auth/entra_id' violates ... form-action 'self'".
+    #
+    # The fix is to allowlist that specific external origin, not relax
+    # `form-action` generally -- this is still the only non-`'self'`
+    # destination a form on this app can ever legitimately end up at.
+    config.actions.content_security_policy[:form_action] += " https://login.microsoftonline.com"
+
     # `app.css`/`app.js` (lux-design-system/Vue, this app's own stylesheet,
     # and the rails-ujs-style click handler) are now compiled and served by
     # `hanami-assets` -- see config/assets.js, app/assets/js/app.js, and the
