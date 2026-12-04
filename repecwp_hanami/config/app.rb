@@ -36,6 +36,32 @@ module RepecwpHanami
                tenant_id: Hanami.app.settings.entra_tenant_id
     end
 
+    # The Rails app's own omniauth.rb also sets:
+    #   OmniAuth.config.request_validation_phase =
+    #     OmniAuth::AuthenticityTokenProtection.new(key: :_csrf_token)
+    # -- pointing OmniAuth 2.x's CSRF check (mitigating CVE-2015-9284, a GET-
+    # based attack) at Rails' own CSRF session key, so the two systems share
+    # one token. That doesn't carry over: `OmniAuth::AuthenticityTokenProtection`
+    # is `Rack::Protection::AuthenticityToken` underneath, which expects the
+    # session-stored token to be base64 and masks/compares it with per-request
+    # XOR'd tokens; Hanami's CSRF token (Hanami::Action::CSRFProtection,
+    # also keyed `:_csrf_token`) is a plain `SecureRandom.hex(32)` string with
+    # no masking. Pointing the check at that key anyway doesn't fail closed in
+    # some edge case -- `valid_token?` can never succeed, for any value
+    # submitted, because the decoded byte lengths involved never match what
+    # `Rack::Protection::AuthenticityToken` expects (confirmed with a
+    # throwaway Rack::Test request: every submission is rejected with
+    # "Attack prevented by OmniAuth::AuthenticityTokenProtection").
+    #
+    # Disabling it (a hook set to `false` is skipped, per
+    # OmniAuth::Strategy#run_hook) doesn't reopen CVE-2015-9284: that CVE was
+    # about `/auth/:provider` accepting a bare, CSRF-able GET, and the actual
+    # mitigation for it is `allowed_request_methods` defaulting to
+    # `[:post]` -- still in effect here, and why the "Login" link
+    # (app/templates/shared/_rdf_menu.html.erb) is submitted as a real POST
+    # by app.js's click handler rather than being a plain `<a href>` GET.
+    OmniAuth.config.request_validation_phase = false
+
     # `app.css`/`app.js` (lux-design-system/Vue, this app's own stylesheet,
     # and the rails-ujs-style click handler) are now compiled and served by
     # `hanami-assets` -- see config/assets.js, app/assets/js/app.js, and the
