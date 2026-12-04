@@ -12,18 +12,22 @@
 # succeeds. See config/assets.js, app/assets/js/app.js, and config/app.rb's
 # `'unsafe-eval'` CSP addition for what it took to get there.
 #
-# The three examples that follow a link through to actual `.rdf` content are
-# still `pending`, but for an unrelated reason now: `have_current_path`
-# confirms the click and navigation genuinely work (so the menu/lux part of
-# each is proven), but `application/rdf+xml` isn't a content type headless
-# Firefox renders as a normal document -- it shows its own XML viewer
-# instead, and Capybara's `page.text`/`have_content` can't find an `<html>`
-# root to read from that. Verified directly with Rack::Test (bypassing the
-# browser) that the response body itself is correct: plain ReDIF text, no
-# HTML layout, via {RepecwpHanami::Action#view_options} forwarding
-# `response.format` to the view (it wasn't before -- `Hanami::Action::
-# Response#render` never does this on its own, so every view silently
-# rendered as `:html` regardless of `response.format`).
+# The three examples that follow a link through to actual `.rdf` content
+# were also `pending`, for a second, unrelated reason: `response.format =
+# :rdf` was registered here as `"application/rdf+xml"` -- the more obvious
+# reading of ".rdf" -- but RePEc's "RDF Files" are actually ReDIF, a
+# plain-text key-value format despite the name. A real browser treats any
+# `+xml` media type as XML requiring well-formedness, and headless Firefox
+# failed outright on this non-XML content the moment a spec followed a real
+# link to it (a `parsererror` document, no `<html>`/`<body>` at all -- `have_
+# current_path` alone, with no content assertion, wouldn't have caught this).
+# Fixed in config/app.rb by registering `:rdf` as `"text/plain"` instead,
+# matching the original Rails app's own `config/initializers/mime_types.rb`.
+# Getting the view/layout layer right for this format needed its own fix
+# too -- {RepecwpHanami::Action#view_options} now forwards `response.format`
+# to the view, since `Hanami::Action::Response#render` never does this on
+# its own (every view silently rendered as `:html`, full layout included,
+# regardless of `response.format`, until that was added).
 RSpec.describe "RDF Files menu", type: :system, js: true do
   let!(:archive) do
     RepecwpHanami::Repos::ArchiveRepo.new.create(
@@ -64,8 +68,7 @@ RSpec.describe "RDF Files menu", type: :system, js: true do
     expect(page).to have_link("Series Listings", href: "/priseri.rdf")
   end
 
-  it "navigates to the Archive Description RDF file",
-     pending: "headless Firefox renders application/rdf+xml with its own XML viewer, not as a normal document Capybara can read text from" do
+  it "navigates to the Archive Description RDF file" do
     visit "/"
     click_button "RDF Files"
     click_link "Archive Description"
@@ -76,8 +79,7 @@ RSpec.describe "RDF Files menu", type: :system, js: true do
     expect(page).to have_content("Name: Princeton Economics")
   end
 
-  it "navigates to the Series Listings RDF file",
-     pending: "headless Firefox renders application/rdf+xml with its own XML viewer, not as a normal document Capybara can read text from" do
+  it "navigates to the Series Listings RDF file" do
     visit "/"
     click_button "RDF Files"
     click_link "Series Listings"
@@ -88,8 +90,7 @@ RSpec.describe "RDF Files menu", type: :system, js: true do
     expect(page).to have_content("Handle: wp")
   end
 
-  it "is reachable from a non-root page too",
-     pending: "headless Firefox renders application/rdf+xml with its own XML viewer, not as a normal document Capybara can read text from" do
+  it "is reachable from a non-root page too" do
     visit "/archives"
     click_button "RDF Files"
     click_link "Series Listings"

@@ -59,8 +59,16 @@ module RepecwpHanami
     # `Actions::Series::Index`/`Actions::Archives::Index` set `response.format
     # = :rdf` for the legacy `/priseri.rdf`/`/priarch.rdf` routes (ported from
     # the Rails app's `format: true` routes), matching an `index.rdf.erb`
-    # template pair. Hanami doesn't know `:rdf` out of the box -- Rails
-    # registers it via `Mime::Type.register "application/rdf+xml", :rdf`.
-    config.actions.formats.register(:rdf, "application/rdf+xml")
+    # template pair. Hanami doesn't know `:rdf` out of the box -- ported
+    # from the Rails app's own `config/initializers/mime_types.rb`:
+    # `Mime::Type.register "text/plain", :rdf`. Despite the name, RePEc's
+    # "RDF" format (ReDIF) is a plain key-value text format, not XML --
+    # `"application/rdf+xml"` was tried here first, as the more obvious
+    # reading of ".rdf", but that's wrong: a real browser treats any
+    # `+xml` media type as XML requiring well-formedness, and fails outright
+    # (a `parsererror` document, no `<html>`/`<body>` at all) on this
+    # actually-plain-text content the moment a system spec follows a link to
+    # it instead of just asserting on response headers.
+    config.actions.formats.register(:rdf, "text/plain")
   end
 end

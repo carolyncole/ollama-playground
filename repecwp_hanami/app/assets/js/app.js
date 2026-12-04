@@ -2,6 +2,10 @@ import "../css/app.css";
 import { createApp } from "vue";
 import "lux-design-system/dist/style.css";
 import lux from "lux-design-system";
+import $ from "jquery";
+import "tablesorter/dist/js/jquery.tablesorter.js";
+import "tablesorter/dist/js/jquery.tablesorter.widgets.js";
+import "tablesorter/dist/css/theme.blackice.min.css";
 
 // Ported from the Rails app's app/assets/javascripts/application.js, which
 // ran `createApp().use(Lux.default).mount('#app')` loaded from CDN
@@ -67,3 +71,49 @@ document.addEventListener("click", function (event) {
   document.body.appendChild(form);
   form.submit();
 });
+
+// Ported from the Rails app's Sprockets manifest, which `require`d
+// `jquery-tablesorter` and its `theme.black-ice` CSS (see app/assets/css/
+// app.css's header comment -- those hand-flattened rules were a stand-in
+// for this real theme, written before this library was ported). The
+// `tablesorter` npm package is the same Mottie/tablesorter fork the
+// `jquery-tablesorter` gem bundles. `table.tablesorter`'s markup (plain
+// `<th>`s, a `filter-false` class on the action-links header cell) needed
+// no changes -- tablesorter progressively enhances it: it adds `data-
+// column` attributes to the headers itself, and the filter widget builds
+// its own `<tr>` of `input.tablesorter-filter[data-column]` inputs,
+// skipping any header marked `filter-false`.
+//
+// jQuery is pinned to 3.x (package.json), not the latest 4.x -- tablesorter
+// 2.32.0 (2024) still calls `$.trim`/`$.isArray`, both removed outright in
+// jQuery 4.0 (deprecated since 3.5/3.0 respectively, kept through all of
+// 3.x). With jQuery 4.x this throws `TypeError: t.trim is not a function`
+// deep in `buildHeaders`, uncaught by anything -- `.tablesorter()` just
+// never finishes, so sorting/headers partially init but no filter row
+// appears. Bumping jquery here later means checking tablesorter's own
+// compatibility first, not just taking the newest jQuery.
+// The filter widget hardcodes `role="search"` on its generated filter-row
+// `<tr>` (see node_modules/tablesorter/dist/js/jquery.tablesorter.widgets.js,
+// `buildRow`), with no option to change it. That row lands inside a
+// `<table role="grid">` (tablesorter's own "uitheme"/ARIA-grid behavior),
+// and ARIA's `grid` role only allows `row`/`rowgroup` children -- a `search`
+// child is invalid, which axe-core's `aria-required-children` rule (part of
+// WCAG 2.1 A) flags as a critical violation. The filter row is still really
+// a table row (it holds `<td>`s with filter inputs, participates in the
+// table's grid layout), so the fix is to correct its role back to the
+// implicit one `role="grid"` expects.
+//
+// `buildRow` runs synchronously inside the `.tablesorter()` call below (the
+// filter widget's own `init` calls it directly, not from a callback), so the
+// row already exists the moment `.tablesorter()` returns -- fix it right
+// there rather than via the widget's own `filterInit` event, which fires
+// asynchronously ~100ms later (`setTimeout` in `filterInitComplete`) and
+// raced against axe-core running immediately after page load in
+// spec/system/accessibility_spec.rb, passing or failing depending on timing.
+$("table.tablesorter")
+  .tablesorter({
+    theme: "blackice",
+    widgets: ["uitheme", "filter"],
+  })
+  .find('tr[role="search"]')
+  .attr("role", "row");

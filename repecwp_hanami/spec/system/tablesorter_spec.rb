@@ -7,9 +7,13 @@
 # (toggling ascending/descending), and typing into that column's filter-row
 # input narrows the visible rows to matches.
 #
-# Every example is `pending` -- the Hanami app has none of the index
-# actions/views/templates, nor the tablesorter JS asset, yet. Un-pend each
-# one as that layer gets built.
+# These were `pending` until the index actions/views/templates existed and
+# the `tablesorter` npm package (jQuery plugin, same Mottie/tablesorter fork
+# the Rails app's `jquery-tablesorter` gem bundled) was wired up in
+# app/assets/js/app.js. jQuery itself is pinned to 3.x there, not the
+# latest 4.x -- tablesorter still calls jQuery APIs (`$.trim`, `$.isArray`)
+# that 4.0 removed outright, which failed silently (no error reached
+# Capybara, `.tablesorter()` just never finished initializing).
 RSpec.describe "jquery-tablesorter", type: :system, js: true do
   def row_texts
     all("table.tablesorter tbody tr").map(&:text)
@@ -35,8 +39,7 @@ RSpec.describe "jquery-tablesorter", type: :system, js: true do
 
     before { visit "/series" }
 
-    it "sorts rows by Name ascending, then descending, when the header is clicked",
-       pending: "needs Actions::Series::Index, its view/template, and the tablesorter asset" do
+    it "sorts rows by Name ascending, then descending, when the header is clicked" do
       expect(row_texts.first).to include("Bravo Series")
 
       click_header(0)
@@ -48,8 +51,7 @@ RSpec.describe "jquery-tablesorter", type: :system, js: true do
       expect(row_texts.last).to include("Alpha Series")
     end
 
-    it "filters rows down to the ones matching the Name filter",
-       pending: "needs Actions::Series::Index, its view/template, and the tablesorter asset" do
+    it "filters rows down to the ones matching the Name filter" do
       filter_column(0, "Bravo")
 
       rows = row_texts
@@ -57,8 +59,7 @@ RSpec.describe "jquery-tablesorter", type: :system, js: true do
       expect(rows.first).to include("Bravo Series")
     end
 
-    it "searches with a case-insensitive partial match, and clears back to every row",
-       pending: "needs Actions::Series::Index, its view/template, and the tablesorter asset" do
+    it "searches with a case-insensitive partial match, and clears back to every row" do
       filter_column(0, "SERIES") # uppercase substring, matches both -- not a prefix of either name
 
       rows = row_texts
@@ -95,8 +96,7 @@ RSpec.describe "jquery-tablesorter", type: :system, js: true do
 
     before { visit "/archives" }
 
-    it "sorts rows by Handle ascending when the header is clicked",
-       pending: "needs Actions::Archives::Index, its view/template, and the tablesorter asset" do
+    it "sorts rows by Handle ascending when the header is clicked" do
       expect(row_texts.first).to include("RePEc:z")
 
       click_header(0)
@@ -104,8 +104,7 @@ RSpec.describe "jquery-tablesorter", type: :system, js: true do
       expect(row_texts.last).to include("RePEc:z")
     end
 
-    it "filters rows down to the ones matching the Handle filter",
-       pending: "needs Actions::Archives::Index, its view/template, and the tablesorter asset" do
+    it "filters rows down to the ones matching the Handle filter" do
       filter_column(0, "RePEc:z")
 
       rows = row_texts
@@ -113,8 +112,7 @@ RSpec.describe "jquery-tablesorter", type: :system, js: true do
       expect(rows.first).to include("Zulu Archive")
     end
 
-    it "searches with a case-insensitive partial match, and clears back to every row",
-       pending: "needs Actions::Archives::Index, its view/template, and the tablesorter asset" do
+    it "searches with a case-insensitive partial match, and clears back to every row" do
       filter_column(1, "archive") # lowercase substring of the Name column, matches both
 
       rows = row_texts
@@ -150,8 +148,7 @@ RSpec.describe "jquery-tablesorter", type: :system, js: true do
       visit "/papers"
     end
 
-    it "sorts rows by Title ascending when the header is clicked",
-       pending: "needs Warden+OmniAuth auth, Actions::Papers::Index, its view/template, and the tablesorter asset" do
+    it "sorts rows by Title ascending when the header is clicked" do
       expect(row_texts.first).to include("Zeta Paper")
 
       click_header(0)
@@ -159,8 +156,7 @@ RSpec.describe "jquery-tablesorter", type: :system, js: true do
       expect(row_texts.last).to include("Zeta Paper")
     end
 
-    it "filters rows down to the ones matching the Title filter",
-       pending: "needs Warden+OmniAuth auth, Actions::Papers::Index, its view/template, and the tablesorter asset" do
+    it "filters rows down to the ones matching the Title filter" do
       filter_column(0, "Zeta")
 
       rows = row_texts
@@ -168,8 +164,7 @@ RSpec.describe "jquery-tablesorter", type: :system, js: true do
       expect(rows.first).to include("Zeta Paper")
     end
 
-    it "searches with a case-insensitive partial match, and clears back to every row",
-       pending: "needs Warden+OmniAuth auth, Actions::Papers::Index, its view/template, and the tablesorter asset" do
+    it "searches with a case-insensitive partial match, and clears back to every row" do
       filter_column(0, "paper") # lowercase substring, matches both -- not a prefix of either title
 
       rows = row_texts
