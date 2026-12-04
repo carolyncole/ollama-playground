@@ -1,12 +1,17 @@
 /* Ported from the Rails app's app/assets/stylesheets/*.scss (application.scss,
    scaffolds.scss, archives.scss, series.scss, papers.scss), combined into one
    file and flattened to plain CSS -- this app has no Sass compiler, so SCSS
-   nesting (`&:hover`, etc.) is spelled out as plain selectors instead. The
-   Sprockets manifest's `require jquery-tablesorter/theme.black-ice` line is
-   not included: the jquery-tablesorter JS asset itself isn't ported yet
-   either (see spec/system/tablesorter_spec.rb), so its theme CSS has nothing
-   to style yet. archives.scss and series.scss had no rules of their own, so
-   there's nothing from them to port.
+   nesting (`&:hover`, etc.) is spelled out as plain selectors instead.
+   archives.scss and series.scss had no rules of their own, so there's
+   nothing from them to port.
+
+   `table.tablesorter thead th`'s gray-header rule below is a real Rails
+   rule too (scaffolds.scss), not a stand-in -- it's a deliberate override
+   of whatever tablesorter theme is active (the Rails app pairs it with the
+   dark `black-ice` theme; this app pairs it with the light `default` theme
+   instead -- see app.js). Its `table.tablesorter` selector is more
+   specific than the real theme's own `.tablesorter-<name> th` selector, so
+   it wins over the theme's header styling either way, by design.
 
    Bundled via app.js's `import '../css/app.css'` and compiled by
    hanami-assets (esbuild) -- see config/assets.js and the rails-to-hanami

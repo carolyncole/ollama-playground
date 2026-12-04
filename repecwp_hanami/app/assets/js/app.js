@@ -5,7 +5,7 @@ import lux from "lux-design-system";
 import $ from "jquery";
 import "tablesorter/dist/js/jquery.tablesorter.js";
 import "tablesorter/dist/js/jquery.tablesorter.widgets.js";
-import "tablesorter/dist/css/theme.blackice.min.css";
+import "tablesorter/dist/css/theme.default.min.css";
 
 // Ported from the Rails app's app/assets/javascripts/application.js, which
 // ran `createApp().use(Lux.default).mount('#app')` loaded from CDN
@@ -73,10 +73,13 @@ document.addEventListener("click", function (event) {
 });
 
 // Ported from the Rails app's Sprockets manifest, which `require`d
-// `jquery-tablesorter` and its `theme.black-ice` CSS (see app/assets/css/
-// app.css's header comment -- those hand-flattened rules were a stand-in
-// for this real theme, written before this library was ported). The
-// `tablesorter` npm package is the same Mottie/tablesorter fork the
+// `jquery-tablesorter` and its CSS (see app/assets/css/app.css's header
+// comment -- those hand-flattened rules were a stand-in for this real
+// theme, written before this library was ported). Started out on the
+// `black-ice` theme the Rails app's `jquery-tablesorter` gem shipped, but
+// that's a dark theme (black/dark-grey backgrounds, light text) -- swapped
+// for the light `default` theme instead. The `tablesorter` npm package is
+// the same Mottie/tablesorter fork the
 // `jquery-tablesorter` gem bundles. `table.tablesorter`'s markup (plain
 // `<th>`s, a `filter-false` class on the action-links header cell) needed
 // no changes -- tablesorter progressively enhances it: it adds `data-
@@ -112,7 +115,7 @@ document.addEventListener("click", function (event) {
 // spec/system/accessibility_spec.rb, passing or failing depending on timing.
 $("table.tablesorter")
   .tablesorter({
-    theme: "blackice",
+    theme: "default",
     widgets: ["uitheme", "filter"],
   })
   .find('tr[role="search"]')
