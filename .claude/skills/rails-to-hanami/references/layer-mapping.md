@@ -1,6 +1,6 @@
 # Layer-by-layer mapping, with real before/after code
 
-All snippets below are lightly adapted from an actual completed migration (`pulibrary/orcid_princeton` → `pulibrary/orcid_princeton_hanami`), not invented for illustration. Where a Rails snippet is shown, it's the literal code that was ported; where only Hanami is shown, the Rails equivalent was materially the same shape (e.g. rake task bodies). §§13-17, and the Login-link CSRF/failure-route material partway through §4, are the exception — that first migration's PR history never had to show them (sessions, static assets, and the `hanami` CLI itself were already set up long before the PRs this skill was built from, its own OmniAuth login flow was never actually clicked through end to end by a real browser in CI, its actions' `params do` schemas were never actually enforced against invalid input, its forms were apparently never converted off hand-written HTML onto `Hanami::Helpers::FormHelper`, and it never hit a case where the original `.json.jbuilder` templates it would have ported were simply gone), so that material comes from separately porting a second, much simpler Rails app's one CRUD resource (plus a real SSO login, plus real params validation, plus a real form-helpers conversion, plus a from-scratch JSON format once the jbuilder originals turned out to be unrecoverable) all the way through on Hanami 3 and writing down what broke.
+All snippets below are lightly adapted from an actual completed migration (`pulibrary/orcid_princeton` → `pulibrary/orcid_princeton_hanami`), not invented for illustration. Where a Rails snippet is shown, it's the literal code that was ported; where only Hanami is shown, the Rails equivalent was materially the same shape (e.g. rake task bodies). §§13-18, and the Login-link CSRF/failure-route material partway through §4, are the exception — that first migration's PR history never had to show them (sessions, static assets, and the `hanami` CLI itself were already set up long before the PRs this skill was built from, its own OmniAuth login flow was never actually clicked through end to end by a real browser in CI, its actions' `params do` schemas were never actually enforced against invalid input, its forms were apparently never converted off hand-written HTML onto `Hanami::Helpers::FormHelper`, it never hit a case where the original `.json.jbuilder` templates it would have ported were simply gone, and it never had to wire up a real client-side JS component library through `hanami-assets` from a cold start), so that material comes from separately porting a second, much simpler Rails app's one CRUD resource (plus a real SSO login, plus real params validation, plus a real form-helpers conversion, plus a from-scratch JSON format once the jbuilder originals turned out to be unrecoverable, plus a `hanami-assets`/Vue/lux-design-system pipeline once a plain `Rack::Static` mount turned out not to be enough) all the way through on Hanami 3 and writing down what broke.
 
 ## Table of contents
 1. Directory structure
@@ -20,6 +20,7 @@ All snippets below are lightly adapted from an actual completed migration (`puli
 15. Sessions and flash — not automatic
 16. `params do ... end` — declaring a schema doesn't enforce it
 17. Form helpers (`Hanami::Helpers::FormHelper`) instead of hand-written HTML
+18. `hanami-assets`: wiring up a real JS component library (Vue/lux-design-system)
 
 ---
 
@@ -792,3 +793,52 @@ What this buys you over hand-written markup:
 **`check_box`'s default checked/unchecked values are `"1"`/`"0"`, not `"true"`/`"false"`.** If the action on the other end does its own string-equality coercion (`attributes[:suppress] = params[:suppress] == "true"`, a common carryover from a Rails checkbox convention — or better, a `.maybe(:bool)` field in a `params do` schema per §16, which already accepts both conventions), pass `checked_value: "true", unchecked_value: "false"` explicitly to match, rather than silently changing what gets submitted.
 
 **A generated `id` attribute uses dashes (`book-title`), not the underscores a hand-written Rails-style id convention might have used (`book_title`).** Before converting, check whether anything depends on the old scheme — CSS selectors, JS `document.getElementById`, or specs that locate fields by id rather than by label text (`find("#book_title")` vs. the more common, more resilient `fill_in "Title"`) — and update those call sites if so. Capybara's own `fill_in`/`check`/`select` matchers resolve by label text by default, so a spec suite written that way needs no changes at all.
+
+---
+
+## 18. `hanami-assets`: wiring up a real JS component library (Vue/lux-design-system)
+
+§14's plain `Rack::Static` mount is enough for a hand-written CSS file and a hand-written vanilla-JS click handler. It is **not** enough once the Rails source loaded a real client-side component library (Vue, React, a design system like `lux-design-system`) — don't reach for CDN `<script>` tags as a shortcut there, even though it looks like the fastest port of a Rails `application.js` that itself just did `createApp().use(Lux.default).mount('#app')` via import-maps or Sprockets. CDN globals (`vue.global.prod.js`, a library's `.iife.js` build) are a real trap: they produce no error, no console warning, and silently fail to render — in one case wiping the mount target's real server-rendered content down to empty instead, which only showed up as *flaky* system-spec failures (a race between Capybara's assertion and the async, failed mount), not a reliable one. If you hit that symptom — a Vue-mounted region sometimes empty, sometimes not, no error anywhere — stop trying to patch the CDN approach and switch to a real `hanami-assets` pipeline instead. It's less total work than debugging an approach that's fighting the library's actual build-variant requirements.
+
+**The fix is to bring in the real asset pipeline and follow the library's own reference app's pipeline exactly, not just the one mount-call line.** Concretely, for a Vue + `lux-design-system` case:
+
+1. **Ruby side**: add `gem "hanami-assets", "~> 3.0.0"` to the `Gemfile`. The `hanami` gem's own `Hanami::Providers::Assets` auto-registers the moment `app/assets/` exists and `Hanami.bundled?("hanami-assets")` is true — no explicit provider wiring needed.
+2. **npm side**: a `package.json` (`"type": "module"` — avoids an esbuild warning on every compile) with the actual library as a `dependency` (`vue`, `lux-design-system`) and `hanami-assets`/`esbuild` as `devDependencies`. `npm install` may block `esbuild`'s postinstall script (it downloads esbuild's platform-specific native binary) under a lockdown policy — if `npm install-scripts ls` shows it blocked, `npm install-scripts approve esbuild` (and whatever else is blocked) before relying on esbuild actually working; a blocked postinstall leaves `esbuild`'s JS wrapper unable to find its binary.
+3. **`config/assets.js`** (the Ruby CLI's `hanami assets compile`/`watch` runs this file directly, forking `node config/assets.js -- --path=app --dest=public/assets`): the generated stub is just `await assets.run({ esbuildOptionsFn: (args, esbuildOptions) => esbuildOptions })`. For Vue specifically, add this inside `esbuildOptionsFn`:
+   ```js
+   esbuildOptions.alias ??= {};
+   esbuildOptions.alias.vue = "vue/dist/vue.esm-bundler.js";
+   ```
+   **Why this matters, and why it's easy to skip past:** the npm `vue` package's `"module"` field points at `vue.runtime.esm-bundler.js` — runtime-only, no template compiler — by default. If your root component has no `render`/`template` of its own and you're relying on Vue 3's in-DOM template feature (`createApp({}).mount('#app')` compiling `#app`'s *existing* server-rendered innerHTML as its template — exactly what a direct Rails-to-Vue port of a `#app`-wrapped layout needs), that silently requires the compiler-included build. Without the alias, mounting onto real content doesn't throw or warn either — it just finds no usable render path and leaves the DOM as-is (see the no-op symptom below). Check which build a reference implementation of the same library actually aliases to before assuming the default resolves correctly; it usually doesn't, and the library's own docs rarely call this out for you.
+4. **Entry point** at `app/assets/js/app.js` (hanami-assets' default entry-point glob), importing the library and its CSS as real npm packages, with the rest of the page's own CSS pulled in via `import "../css/app.css"` so one entry point produces both a JS and a CSS output addressable by the same manifest key (`stylesheet_tag "app"` / `javascript_tag "app"` in the layout — not two separate `<link>`/`<script>` tags pointed at hashed filenames by hand).
+5. **Compile with `bundle exec hanami assets compile`** (production: minified, hashed filenames) or `bundle exec hanami assets watch` (dev: unminified, unhashed, for `bin/dev`) — either writes `public/assets/assets.json` (the manifest `stylesheet_tag`/`javascript_tag` read) plus the bundled files. `public/assets/` is generated output — gitignore it (`/public/assets/` alongside `/node_modules/`), don't commit it, and run the compile step as part of `bin/setup`/CI, not as a one-off by hand.
+
+**Two more things have to line up, independent of the Vue-alias fix above, or the mount still silently does nothing:**
+
+- **`javascript_tag` must be at the end of `<body>`, not in `<head>`.** esbuild's default bundle format here is a plain IIFE, not `type="module"` — Hanami's `javascript_tag` helper doesn't add `defer`/`type="module"` on its own. A `<script src="...">` with neither attribute in `<head>` runs synchronously during HTML parsing, *before* the body's mount target exists. `app.mount('#app')` then finds no container and returns early — no error, no warning, DOM completely untouched. If you ported a layout that had its script tag in `<head>` (common when the original Rails `<%= javascript_include_tag %>` was there), move it.
+- **Vue's runtime template compiler needs `'unsafe-eval'` in the CSP.** It turns the compiled template into a callable function via `new Function(...)`, which Hanami's default `content_security_policy[:script_src]` (`'self'`, no `'unsafe-eval'`) blocks outright — this throws a real, catchable `EvalError` ("call to Function() blocked by CSP"), unlike the two silent failure modes above. Add it once you're using any library that compiles templates at runtime rather than ahead-of-time:
+  ```ruby
+  config.actions.content_security_policy[:script_src] += " 'unsafe-eval'"
+  ```
+
+**Debugging technique, since two of these three failure modes (missing alias, script placement) produce zero error and zero warning:** don't trust `app.config.errorHandler`/`warnHandler` alone — compiler-level warnings that happen before any component instance exists don't route through them, they go straight to `console.warn`/`console.error`. Temporarily wrap both in `app.js` to capture into a `window` global:
+```js
+window.__consoleCapture = "";
+["warn", "error"].forEach((level) => {
+  const orig = console[level];
+  console[level] = (...args) => {
+    window.__consoleCapture += level + ": " + args.join(" ") + "\n";
+    orig(...args);
+  };
+});
+```
+then read `page.evaluate_script("window.__consoleCapture")` from a throwaway system spec. Also wrap the mount call itself in `try/catch`, capturing `e.name`/`e.message`/`e.stack` separately into another `window` global (`e.stack` alone, printed via `String(e)`, can render as just the frame list with no message line in some browsers) — this is what actually surfaced the CSP `EvalError` here, after the alias and script-placement fixes had already ruled out the two silent causes. Delete the instrumentation once the real cause is found; don't ship it.
+
+**A Hanami bug this can surface, unrelated to the JS side but easy to misdiagnose as part of it: `Hanami::Action::Response#render` never forwards `response.format` to the view.** If an action does `response.format = :rdf` (or any non-default format) for a format-switching endpoint, the paired `Views::*#call` still gets invoked with `format: config.default_format` (`:html`) — `Hanami::Extensions::Action::InstanceMethods#finish` calls `res.render(view, **view_input(req, res))`, and `view_input` only merges request params and response exposures, never `response.format` itself. The symptom: the wrong template/layout renders (an `:rdf` endpoint comes back wrapped in the full HTML layout) with no error at all. Fix it once, on the app's base `Action`, by overriding `view_options`:
+```ruby
+def view_options(request, response)
+  format = response.format
+  format && format != :all ? super.merge(format: format) : super
+end
+```
+**The `format != :all` guard is required, not optional.** `response.format` falls back to deriving a format from `content_type` when no action ever called `response.format=` explicitly, and for a plain request with no `Accept` negotiation that resolves to `:all`, not `:html`. Forwarding it unconditionally (`super.merge(format: response.format)`) breaks *every other view in the app* with `Hanami::View::TemplateNotFoundError: Template '...' for format 'all' could not be found` — this is the kind of regression that looks like total unrelated chaos (specs failing across completely different resources) until you trace it back to the one shared base-class change.

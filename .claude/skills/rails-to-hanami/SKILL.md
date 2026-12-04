@@ -7,7 +7,7 @@ description: Guides converting a Ruby on Rails application (or any Rails-shaped 
 
 Patterns here are distilled from a real, completed migration — `pulibrary/orcid_princeton` (Rails 7/8, Devise, ActiveRecord, Postgres) ported PR-by-PR to `pulibrary/orcid_princeton_hanami` (Hanami 2.x, ROM/Sequel, Warden+OmniAuth, dry-operation) — not from Hanami's docs in the abstract. Every pattern below is what that team actually shipped, including the parts they got wrong on the first try and fixed in a follow-up PR. Lean on that: it tells you not just the target shape but the safe order to build it in.
 
-A second pass — actually porting a separate, much simpler Rails app's one CRUD resource (no auth, no validations, no JSON) through to a fully green test suite on Hanami 3 — confirmed the shape of all of this and surfaced a handful of framework mechanics the orcid PR history never had to show, because that app already had them configured from early on: action auto-render, session/flash setup, and serving static files without `hanami-assets`. Those are folded into `layer-mapping.md` §13-§15.
+A second pass — actually porting a separate, much simpler Rails app's one CRUD resource (no auth, no validations, no JSON) through to a fully green test suite on Hanami 3 — confirmed the shape of all of this and surfaced a handful of framework mechanics the orcid PR history never had to show, because that app already had them configured from early on: action auto-render, session/flash setup, serving static files without `hanami-assets`, params validation enforcement, form helpers, and — once that app's own layout turned out to load Vue + a design-system component library — wiring up a real `hanami-assets` pipeline from a cold start, including the specific, mostly-silent ways a naive CDN-script port of that fails. Those are folded into `layer-mapping.md` §13-§18.
 
 Read `references/layer-mapping.md` before touching code for any specific layer (models, actions, auth, JSON, rake, deploy, service objects) — it has concrete before/after snippets for each. Read `references/sequencing-checklist.md` before planning the overall migration — it has the phase order that worked and the specific mistakes to skip past instead of repeating.
 
@@ -41,6 +41,7 @@ Ask (or infer from the repo) which of these apply, since they change the plan:
 - Rake tasks, Capistrano deploy — these port with far less change than the app layer itself; don't over-invest time here relative to the model/action/view work (§8, §11).
 - Does the Rails model have any validations, or does a controller action do anything beyond "fetch params, call the model, redirect"? If not — a plain CRUD resource with an unvalidated model — skip the dry-operation/Success-Failure layer (§12) for it entirely. A repo call directly in the action is the honest port of "nothing can fail here"; don't add failure-handling machinery the Rails source doesn't have.
 - How much of `hanami new`'s scaffold do you actually need right now? `--skip-view`/`--skip-assets`/`--skip-mailer` are fine for a models-only slice, but adding `hanami-view` back in later means hand-creating the base files `hanami new` would otherwise have generated — see §13.
+- Does the Rails app load a real client-side JS component library (Vue, React, a design system) rather than just a hand-written CSS file and vanilla-JS helper? A plain `Rack::Static` mount (§14) is enough for the latter; the former needs a real `hanami-assets` pipeline — don't try to shortcut it with CDN `<script>` tags, which fail silently (§18).
 
 ## Migration order (short version — see the checklist file for the full rationale)
 
@@ -73,6 +74,7 @@ Don't try to make every layer perfect on the first PR for a given feature. The s
 | `db/migrate/*.rb` (`ActiveRecord::Migration`) | `config/db/migrate/*.rb` (`ROM::SQL.migration do ... end`) | §2 |
 | `config.session_store`/`secret_key_base` | `config.actions.sessions = :cookie, {secret: ...}` in `config/app.rb` — not on by default, even in a full `hanami new` | §15 |
 | `app/assets/**`, Propshaft/importmap | if you haven't brought in `hanami-assets`, a plain `Rack::Static` mount in `config/app.rb` serving `public/` | §14 |
+| `app/assets/javascripts/application.js` mounting Vue/a component library | real `hanami-assets` pipeline (gem + `package.json` + `config/assets.js`), not CDN `<script>` tags | §18 |
 
 Section numbers above refer to `references/layer-mapping.md`.
 
