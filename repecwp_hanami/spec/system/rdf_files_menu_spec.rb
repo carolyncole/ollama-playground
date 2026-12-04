@@ -5,9 +5,25 @@
 # the menu into each RDF endpoint. "RDF Files" is a submenu toggle button --
 # its links aren't visible/clickable until it's opened.
 #
-# Every example is `pending` -- the Hanami app has none of the
-# layout/menu partial, the RDF-rendering actions, or their views yet.
-# Un-pend each one as that layer gets built.
+# These were `pending` until the lux-design-system/Vue mount actually
+# worked -- the "RDF Files" button comes from <lux-menu-bar>
+# (app/templates/shared/_rdf_menu.html.erb), a lux-design-system component
+# that only renders once app/assets/js/app.js's `app.mount('#app')`
+# succeeds. See config/assets.js, app/assets/js/app.js, and config/app.rb's
+# `'unsafe-eval'` CSP addition for what it took to get there.
+#
+# The three examples that follow a link through to actual `.rdf` content are
+# still `pending`, but for an unrelated reason now: `have_current_path`
+# confirms the click and navigation genuinely work (so the menu/lux part of
+# each is proven), but `application/rdf+xml` isn't a content type headless
+# Firefox renders as a normal document -- it shows its own XML viewer
+# instead, and Capybara's `page.text`/`have_content` can't find an `<html>`
+# root to read from that. Verified directly with Rack::Test (bypassing the
+# browser) that the response body itself is correct: plain ReDIF text, no
+# HTML layout, via {RepecwpHanami::Action#view_options} forwarding
+# `response.format` to the view (it wasn't before -- `Hanami::Action::
+# Response#render` never does this on its own, so every view silently
+# rendered as `:html` regardless of `response.format`).
 RSpec.describe "RDF Files menu", type: :system, js: true do
   let!(:archive) do
     RepecwpHanami::Repos::ArchiveRepo.new.create(
@@ -35,8 +51,7 @@ RSpec.describe "RDF Files menu", type: :system, js: true do
     )
   end
 
-  it "is available to a guest, with no sign in required",
-     pending: "needs the layout's RDF Files menu partial" do
+  it "is available to a guest, with no sign in required" do
     visit "/"
 
     expect(page).to have_button("RDF Files")
@@ -50,7 +65,7 @@ RSpec.describe "RDF Files menu", type: :system, js: true do
   end
 
   it "navigates to the Archive Description RDF file",
-     pending: "needs the RDF Files menu partial and the priarch.rdf action/view" do
+     pending: "headless Firefox renders application/rdf+xml with its own XML viewer, not as a normal document Capybara can read text from" do
     visit "/"
     click_button "RDF Files"
     click_link "Archive Description"
@@ -62,7 +77,7 @@ RSpec.describe "RDF Files menu", type: :system, js: true do
   end
 
   it "navigates to the Series Listings RDF file",
-     pending: "needs the RDF Files menu partial and the priseri.rdf action/view" do
+     pending: "headless Firefox renders application/rdf+xml with its own XML viewer, not as a normal document Capybara can read text from" do
     visit "/"
     click_button "RDF Files"
     click_link "Series Listings"
@@ -74,7 +89,7 @@ RSpec.describe "RDF Files menu", type: :system, js: true do
   end
 
   it "is reachable from a non-root page too",
-     pending: "needs Actions::Archives::Index and the RDF Files menu partial" do
+     pending: "headless Firefox renders application/rdf+xml with its own XML viewer, not as a normal document Capybara can read text from" do
     visit "/archives"
     click_button "RDF Files"
     click_link "Series Listings"

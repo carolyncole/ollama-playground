@@ -5,11 +5,6 @@
 # update require *any* signed-in user (not specifically an admin), the show
 # page also lists every paper attached to the series, and there's no destroy
 # link anywhere in these views.
-#
-# Every example is `pending` -- the Hanami app has the model layer
-# (relations/repos/structs) but none of the actions/views/templates or the
-# Warden+OmniAuth auth this exercises yet. Un-pend each one as its layer
-# gets built.
 RSpec.describe "Series", type: :system do
   let(:series) do
     RepecwpHanami::Repos::SeriesRepo.new.create(
@@ -36,8 +31,7 @@ RSpec.describe "Series", type: :system do
   end
 
   describe "index" do
-    it "lists every series, with its paper count, to a guest",
-       pending: "needs Actions::Series::Index and its view/template" do
+    it "lists every series, with its paper count, to a guest" do
       series
       RepecwpHanami::Repos::PaperRepo.new.create(series_id: series.id, title: "Paper One")
       RepecwpHanami::Repos::PaperRepo.new.create(series_id: series.id, title: "Paper Two")
@@ -49,8 +43,7 @@ RSpec.describe "Series", type: :system do
       expect(page).not_to have_link("Add New Series")
     end
 
-    it "shows the add-series link to a signed-in admin",
-       pending: "needs Warden+OmniAuth auth and Actions::Series::Index" do
+    it "shows the add-series link to a signed-in admin" do
       login_as(admin.uid)
       visit "/series"
 
@@ -59,8 +52,7 @@ RSpec.describe "Series", type: :system do
   end
 
   describe "show" do
-    it "shows every one of a series' displayed fields, and its attached papers, to a guest",
-       pending: "needs Actions::Series::Show and its view/template" do
+    it "shows every one of a series' displayed fields, and its attached papers, to a guest" do
       paper = RepecwpHanami::Repos::PaperRepo.new.create(
         series_id: series.id,
         title: "A Working Paper",
@@ -85,8 +77,7 @@ RSpec.describe "Series", type: :system do
       expect(page).not_to have_link("Add New Paper")
     end
 
-    it "shows admin-only edit/add-paper links to a signed-in admin",
-       pending: "needs Warden+OmniAuth auth and Actions::Series::Show" do
+    it "shows admin-only edit/add-paper links to a signed-in admin" do
       login_as(admin.uid)
       visit "/series/#{series.id}"
 
@@ -96,15 +87,13 @@ RSpec.describe "Series", type: :system do
   end
 
   describe "creating a series" do
-    it "redirects a guest to the homepage instead of the new-series form",
-       pending: "needs Warden+OmniAuth auth and Actions::Series::New" do
+    it "redirects a guest to the homepage instead of the new-series form" do
       visit "/series/new"
 
       expect(page).to have_current_path("/")
     end
 
-    it "lets any signed-in user create a series with every permitted field filled in, not just an admin",
-       pending: "needs Warden+OmniAuth auth, Actions::Series::New/Create, and their views" do
+    it "lets any signed-in user create a series with every permitted field filled in, not just an admin" do
       login_as(patron.uid)
       visit "/series/new"
 
@@ -130,16 +119,14 @@ RSpec.describe "Series", type: :system do
   end
 
   describe "editing a series" do
-    it "renders a blank edit page for a signed-in non-admin -- the request isn't blocked, only the form",
-       pending: "needs Warden+OmniAuth auth and Actions::Series::Edit" do
+    it "renders a blank edit page for a signed-in non-admin -- the request isn't blocked, only the form" do
       login_as(patron.uid)
       visit "/series/#{series.id}/edit"
       expect(page).to have_content("Editing Series")
       expect(page).not_to have_field("Name")
     end
 
-    it "lets an admin edit a series",
-       pending: "needs Warden+OmniAuth auth, Actions::Series::Edit/Update, and their views" do
+    it "lets an admin edit a series" do
       login_as(admin.uid)
       visit "/series/#{series.id}/edit"
       expect(page).to have_content("Editing Series")

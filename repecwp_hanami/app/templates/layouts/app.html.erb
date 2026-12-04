@@ -2,14 +2,19 @@
 <html lang="en-US">
 <head>
   <title>Repec</title>
-  <%# javascript_include_tag for a local "application" asset bundle is dropped here -- this app
-      has no hanami-assets pipeline. application.css below is the ported stylesheet, served as a
-      plain static file via the Rack::Static mount in config/app.rb. The external lux-design-system/
-      Vue tags are unchanged: they're plain CDN URLs, not asset-pipeline output. %>
-  <link rel="stylesheet" href="/application.css">
-  <link rel="stylesheet" href="https://unpkg.com/lux-design-system@5.6.3/dist/style.css">
-  <script src="https://unpkg.com/vue@3.5.6/dist/vue.global.prod.js"></script>
-  <script src="https://unpkg.com/lux-design-system@5.6.3/dist/lux-styleguidist.iife.js"></script>
+  <%# hanami-assets (esbuild) pipeline -- app/assets/js/app.js bundles both
+      this app's own CSS (via `import '../css/app.css'`) and the
+      lux-design-system/Vue mount, plus lux-design-system's own CSS. See
+      config/assets.js and app/assets/js/app.js for why this replaced the
+      previous CDN <link>/<script> tags: those wiped out #app's real content
+      instead of rendering lux-design-system's components. %>
+  <%= stylesheet_tag "app" %>
+  <%# Page-wide CSRF token, same shape as Rails' `csrf_meta_tags` -- see the
+      rails-to-hanami skill's §4. Read by application.js's click handler
+      (this app's rails-ujs stand-in: Hanami has no UJS of its own either,
+      so a `data-method` link -- the "Destroy" link on papers/index.html.erb
+      -- needs one to actually submit as anything but a GET). %>
+  <meta name="csrf-token" content="<%= csrf_token %>">
 </head>
 <body>
   <div id="app">
@@ -21,5 +26,16 @@
     </main>
     <lux-library-footer type="footer"></lux-library-footer>
   </div>
+
+  <%# Placed at the end of body, not in <head> -- this tag has no `defer`/
+      `type="module"` (esbuild's default bundle format here is a plain IIFE),
+      so in <head> it would run synchronously during HTML parsing, before
+      `#app` above exists yet. `app.mount('#app')` would then silently find
+      no container and no-op: no error, no warning, DOM unchanged -- which is
+      exactly the symptom that took a debug spec with console-capture
+      instrumentation to pin down. Matches the reference app's own layout
+      (pulibrary/orcid_princeton_hanami), which places its `javascript_tag`
+      here too. %>
+  <%= javascript_tag "app" %>
 </body>
 </html>

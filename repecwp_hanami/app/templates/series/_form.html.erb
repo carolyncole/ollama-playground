@@ -3,6 +3,7 @@
     Rails, `pri_handle`/`base_url` have no inputs even though they're real
     columns. %>
 <%= tag.form(action: series.id ? "/series/#{series.id}" : "/series", method: "post") do %>
+  <%= tag.input(type: "hidden", name: "_csrf_token", value: csrf_token) %>
   <% if series.id %>
     <%= tag.input(type: "hidden", name: "_method", value: "patch") %>
   <% end %>

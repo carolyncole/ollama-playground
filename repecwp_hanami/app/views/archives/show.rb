@@ -7,7 +7,7 @@ module RepecwpHanami
       class Show < RepecwpHanami::View
         include Deps["repos.archive_repo"]
 
-        expose(:archive) { |id:| archive_repo.get(id) }
+        expose(:archive) { |id:| archive_repo.get(id.to_i) }
       end
     end
   end

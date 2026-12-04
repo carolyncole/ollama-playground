@@ -3,3 +3,5 @@ log/*
 spec/examples.txt
 /doc/
 /.yardoc/
+/node_modules/
+/public/assets/

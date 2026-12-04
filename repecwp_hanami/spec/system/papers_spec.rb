@@ -8,11 +8,6 @@
 # - the index page's Edit/Destroy links are **not** gated behind `admin?` at
 #   all (unlike the edit page, which is) -- any signed-in user sees and can
 #   click them straight from the index.
-#
-# Every example is `pending` -- the Hanami app has the model layer
-# (relations/repos/structs) but none of the actions/views/templates or the
-# Warden+OmniAuth auth this exercises yet. Un-pend each one as its layer
-# gets built.
 RSpec.describe "Papers", type: :system do
   let(:series) do
     RepecwpHanami::Repos::SeriesRepo.new.create(
@@ -47,15 +42,13 @@ RSpec.describe "Papers", type: :system do
   end
 
   describe "index" do
-    it "redirects a guest to the homepage instead of the papers list",
-       pending: "needs Warden+OmniAuth auth and Actions::Papers::Index" do
+    it "redirects a guest to the homepage instead of the papers list" do
       visit "/papers"
 
       expect(page).to have_current_path("/")
     end
 
-    it "lists every paper, with working Edit/Destroy links, to any signed-in user",
-       pending: "needs Warden+OmniAuth auth and Actions::Papers::Index" do
+    it "lists every paper, with working Edit/Destroy links, to any signed-in user" do
       paper
       login_as(patron.uid)
       visit "/papers"
@@ -67,8 +60,7 @@ RSpec.describe "Papers", type: :system do
   end
 
   describe "show" do
-    it "shows every one of a paper's fields to a guest, with no edit link",
-       pending: "needs Actions::Papers::Show and its view/template" do
+    it "shows every one of a paper's fields to a guest, with no edit link" do
       visit "/papers/#{paper.id}"
 
       expect(page).to have_content("A Working Paper")
@@ -90,8 +82,7 @@ RSpec.describe "Papers", type: :system do
       expect(page).not_to have_link("Edit")
     end
 
-    it "shows the edit link to a signed-in admin",
-       pending: "needs Warden+OmniAuth auth and Actions::Papers::Show" do
+    it "shows the edit link to a signed-in admin" do
       login_as(admin.uid)
       visit "/papers/#{paper.id}"
 
@@ -100,15 +91,13 @@ RSpec.describe "Papers", type: :system do
   end
 
   describe "creating a paper" do
-    it "redirects a guest to the homepage instead of the new-paper form",
-       pending: "needs Warden+OmniAuth auth and Actions::Papers::New" do
+    it "redirects a guest to the homepage instead of the new-paper form" do
       visit "/papers/new"
 
       expect(page).to have_current_path("/")
     end
 
-    it "lets any signed-in user create a paper with every field filled in, not just an admin",
-       pending: "needs Warden+OmniAuth auth, Actions::Papers::New/Create, and their views" do
+    it "lets any signed-in user create a paper with every field filled in, not just an admin" do
       series # belongs_to :series requires presence -- the form picks it by sectionurlid
       login_as(patron.uid)
       visit "/papers/new"
@@ -146,8 +135,7 @@ RSpec.describe "Papers", type: :system do
   end
 
   describe "editing a paper" do
-    it "renders a blank edit page for a signed-in non-admin -- the form itself is admin-gated",
-       pending: "needs Warden+OmniAuth auth and Actions::Papers::Edit" do
+    it "renders a blank edit page for a signed-in non-admin -- the form itself is admin-gated" do
       login_as(patron.uid)
       visit "/papers/#{paper.id}/edit"
       expect(page).to have_content("Editing Paper")
@@ -155,8 +143,7 @@ RSpec.describe "Papers", type: :system do
       expect(page).not_to have_button("Update Paper")
     end
 
-    it "lets an admin edit a paper",
-       pending: "needs Warden+OmniAuth auth, Actions::Papers::Edit/Update, and their views" do
+    it "lets an admin edit a paper" do
       login_as(admin.uid)
       visit "/papers/#{paper.id}/edit"
       expect(page).to have_content("Editing Paper")
@@ -169,8 +156,7 @@ RSpec.describe "Papers", type: :system do
   end
 
   describe "destroying a paper", js: true do
-    it "lets any signed-in user destroy a paper straight from the index",
-       pending: "needs Warden+OmniAuth auth, Actions::Papers::Index/Destroy, and their views" do
+    it "lets any signed-in user destroy a paper straight from the index" do
       paper
       login_as(admin.uid)
       visit "/papers"

@@ -4,6 +4,7 @@ source "https://rubygems.org"
 
 gem "hanami", "~> 3.0.0"
 gem "hanami-action", "~> 3.0.0"
+gem "hanami-assets", "~> 3.0.0"
 gem "hanami-db", "~> 3.0.0"
 gem "hanami-router", "~> 3.0.0"
 gem "hanami-view", "~> 3.0.0"
@@ -16,6 +17,9 @@ gem "puma", ">= 7.1"
 gem "rake"
 gem "pg"
 gem "faraday"
+gem "warden"
+gem "omniauth"
+gem "omniauth-entra-id"
 
 group :development do
   gem "hanami-webconsole", "~> 3.0.0"

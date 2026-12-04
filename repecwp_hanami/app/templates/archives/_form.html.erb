@@ -4,6 +4,7 @@
     a form builder. The hidden _method field is inert until an Actions::Archives::Update
     and a method-override middleware exist. %>
 <%= tag.form(action: archive.id ? "/archives/#{archive.id}" : "/archives", method: "post") do %>
+  <%= tag.input(type: "hidden", name: "_csrf_token", value: csrf_token) %>
   <% if archive.id %>
     <%= tag.input(type: "hidden", name: "_method", value: "patch") %>
   <% end %>

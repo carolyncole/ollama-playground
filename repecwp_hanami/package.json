@@ -1,0 +1,22 @@
+{
+  "name": "repecwp_hanami",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "hanami-assets",
+    "watch": "hanami-assets --watch"
+  },
+  "dependencies": {
+    "lux-design-system": "^7.17.0",
+    "vue": "^3.5.46"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "esbuild-plugin-vue3": "^0.5.1",
+    "hanami-assets": "^3.0.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "core-js@3.51.0": true
+  }
+}

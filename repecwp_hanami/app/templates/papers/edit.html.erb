@@ -2,7 +2,8 @@
 
 <% if current_user&.admin? %>
   <p>
-    <%= tag.form(action: "/papers/#{paper.id}", method: "post", class: "inline") do %>
+    <%= tag.form(action: "/papers/#{paper.id}", method: "post", class: "inline", onsubmit: "return confirm('Are you sure?')") do %>
+      <%= tag.input(type: "hidden", name: "_csrf_token", value: csrf_token) %>
       <%= tag.input(type: "hidden", name: "_method", value: "delete") %>
       <%= tag.button("Delete Paper", type: "submit", class: "button warning") %>
     <% end %>

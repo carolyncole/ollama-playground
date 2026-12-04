@@ -7,7 +7,7 @@ module RepecwpHanami
       class Edit < RepecwpHanami::View
         include Deps["repos.paper_repo", "repos.series_repo"]
 
-        expose(:paper) { |id:| paper_repo.get(id) }
+        expose(:paper) { |id:| paper_repo.get(id.to_i) }
         expose(:all_series) { series_repo.all }
       end
     end

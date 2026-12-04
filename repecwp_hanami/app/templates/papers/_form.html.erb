@@ -2,6 +2,7 @@
     Hand-written with the `tag` builder, same pattern as archives/_form.html.erb
     and series/_form.html.erb -- this Hanami install has no form_for. %>
 <%= tag.form(action: paper.id ? "/papers/#{paper.id}" : "/papers", method: "post", class: "form-horizontal") do %>
+  <%= tag.input(type: "hidden", name: "_csrf_token", value: csrf_token) %>
   <% if paper.id %>
     <%= tag.input(type: "hidden", name: "_method", value: "patch") %>
   <% end %>
@@ -14,16 +15,19 @@
     <span class="form-label">Author(s)</span>
     <% (1..5).each do |n| %>
       <div class="form-inline">
-        <%= tag.label("Author #{n} first name", for: "paper-author#{n}first", class: "visually-hidden") %>
+        <%# Label text matches Rails' `f.label :author#{n}first` default --
+            plain `humanize` on a name with no underscores just capitalizes
+            the first letter ("Author1first"), not "Author 1 First Name". %>
+        <%= tag.label("Author#{n}first", for: "paper-author#{n}first", class: "visually-hidden") %>
         <%= tag.input(type: "text", name: "paper[author#{n}first]", id: "paper-author#{n}first", value: paper.public_send(:"author#{n}first"), placeholder: "First Name") %>
 
-        <%= tag.label("Author #{n} middle name", for: "paper-author#{n}mid", class: "visually-hidden") %>
+        <%= tag.label("Author#{n}mid", for: "paper-author#{n}mid", class: "visually-hidden") %>
         <%= tag.input(type: "text", name: "paper[author#{n}mid]", id: "paper-author#{n}mid", value: paper.public_send(:"author#{n}mid"), placeholder: "Middle Name") %>
 
-        <%= tag.label("Author #{n} last name", for: "paper-author#{n}last", class: "visually-hidden") %>
+        <%= tag.label("Author#{n}last", for: "paper-author#{n}last", class: "visually-hidden") %>
         <%= tag.input(type: "text", name: "paper[author#{n}last]", id: "paper-author#{n}last", value: paper.public_send(:"author#{n}last"), placeholder: "Last Name") %>
 
-        <%= tag.label("Author #{n} workplace", for: "paper-author#{n}workplace", class: "visually-hidden") %>
+        <%= tag.label("Author#{n}workplace", for: "paper-author#{n}workplace", class: "visually-hidden") %>
         <%= tag.input(type: "text", name: "paper[author#{n}workplace]", id: "paper-author#{n}workplace", value: paper.public_send(:"author#{n}workplace"), placeholder: "Workplace") %>
       </div>
     <% end %>
@@ -62,6 +66,11 @@
   </div>
   <div class="form-group">
     <%= tag.label("Suppress", for: "paper-suppress", class: "form-label") %><br>
+    <%# The hidden field before the checkbox is Rails' own `check_box` helper
+        convention: an unchecked box submits nothing at all, so this hidden
+        field is what lets the Create/Update action tell "left unchecked"
+        apart from "field not in request.params at all". %>
+    <%= tag.input(type: "hidden", name: "paper[suppress]", value: "0") %>
     <%= tag.input(type: "checkbox", name: "paper[suppress]", id: "paper-suppress", value: "1", checked: paper.suppress) %>
   </div>
   <div class="form-group">

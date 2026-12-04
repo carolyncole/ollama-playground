@@ -33,10 +33,10 @@
         <td><%= link_to "Show", "/papers/#{paper.id}" %></td>
         <td><%= link_to "Edit", "/papers/#{paper.id}/edit" %></td>
         <td>
-          <%= tag.form(action: "/papers/#{paper.id}", method: "post") do %>
-            <%= tag.input(type: "hidden", name: "_method", value: "delete") %>
-            <%= tag.button("Destroy", type: "submit") %>
-          <% end %>
+          <%# A real `<a>`, not a form+button, so it matches Rails'
+              `link_to ..., method: :delete` -- the layout's click handler
+              (this app's rails-ujs stand-in) submits the actual DELETE. %>
+          <%= link_to "Destroy", "/papers/#{paper.id}", data: {method: "delete", confirm: "Are you sure?"} %>
         </td>
       </tr>
     <% end %>

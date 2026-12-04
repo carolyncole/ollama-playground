@@ -1,13 +1,17 @@
 /* Ported from the Rails app's app/assets/stylesheets/*.scss (application.scss,
    scaffolds.scss, archives.scss, series.scss, papers.scss), combined into one
-   file and flattened to plain CSS -- this app has no Sass compiler (no
-   hanami-assets pipeline), so SCSS nesting (`&:hover`, etc.) is spelled out
-   as plain selectors instead. The Sprockets manifest's
-   `require jquery-tablesorter/theme.black-ice` line is not included: the
-   jquery-tablesorter JS asset itself isn't ported yet either (see
-   spec/system/tablesorter_spec.rb), so its theme CSS has nothing to style
-   yet. archives.scss and series.scss had no rules of their own, so there's
-   nothing from them to port. */
+   file and flattened to plain CSS -- this app has no Sass compiler, so SCSS
+   nesting (`&:hover`, etc.) is spelled out as plain selectors instead. The
+   Sprockets manifest's `require jquery-tablesorter/theme.black-ice` line is
+   not included: the jquery-tablesorter JS asset itself isn't ported yet
+   either (see spec/system/tablesorter_spec.rb), so its theme CSS has nothing
+   to style yet. archives.scss and series.scss had no rules of their own, so
+   there's nothing from them to port.
+
+   Bundled via app.js's `import '../css/app.css'` and compiled by
+   hanami-assets (esbuild) -- see config/assets.js and the rails-to-hanami
+   skill's §14/§lux-loading notes. Addressed in the layout via
+   `stylesheet_tag "app"`. */
 
 #app {
   height: 100vh;

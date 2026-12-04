@@ -5,11 +5,6 @@
 # update require *any* signed-in user (not specifically an admin --
 # `@current_user&.admin?` only toggles whether links/forms render), and
 # there's no destroy link anywhere in these views.
-#
-# Every example is `pending` -- the Hanami app has the model layer
-# (relations/repos/structs) but none of the actions/views/templates or the
-# Warden+OmniAuth auth this exercises yet. Un-pend each one as its layer
-# gets built.
 RSpec.describe "Archives", type: :system do
   let(:archive) do
     RepecwpHanami::Repos::ArchiveRepo.new.create(
@@ -30,8 +25,7 @@ RSpec.describe "Archives", type: :system do
   end
 
   describe "index" do
-    it "lists every archive to a guest, with no admin-only links",
-       pending: "needs Actions::Archives::Index and its view/template" do
+    it "lists every archive to a guest, with no admin-only links" do
       archive
       visit "/archives"
 
@@ -41,16 +35,14 @@ RSpec.describe "Archives", type: :system do
       expect(page).not_to have_link("Edit")
     end
 
-    it "shows the add-archive link to a signed-in admin",
-       pending: "needs Warden+OmniAuth auth and Actions::Archives::Index" do
+    it "shows the add-archive link to a signed-in admin" do
       login_as(admin.uid)
       visit "/archives"
 
       expect(page).to have_link("Add New Archive")
     end
 
-    it "does not show the add-archive link to a signed-in non-admin",
-       pending: "needs Warden+OmniAuth auth and Actions::Archives::Index" do
+    it "does not show the add-archive link to a signed-in non-admin" do
       login_as(patron.uid)
       visit "/archives"
 
@@ -59,8 +51,7 @@ RSpec.describe "Archives", type: :system do
   end
 
   describe "show" do
-    it "shows every one of an archive's fields to a guest, with no edit link",
-       pending: "needs Actions::Archives::Show and its view/template" do
+    it "shows every one of an archive's fields to a guest, with no edit link" do
       visit "/archives/#{archive.id}"
 
       expect(page).to have_content("RePEc:pu")
@@ -71,8 +62,7 @@ RSpec.describe "Archives", type: :system do
       expect(page).not_to have_link("Edit")
     end
 
-    it "shows the edit link to a signed-in admin",
-       pending: "needs Warden+OmniAuth auth and Actions::Archives::Show" do
+    it "shows the edit link to a signed-in admin" do
       login_as(admin.uid)
       visit "/archives/#{archive.id}"
 
@@ -86,15 +76,13 @@ RSpec.describe "Archives", type: :system do
   end
 
   describe "creating an archive" do
-    it "redirects a guest to the homepage instead of the new-archive form",
-       pending: "needs Warden+OmniAuth auth and Actions::Archives::New" do
+    it "redirects a guest to the homepage instead of the new-archive form" do
       visit "/archives/new"
 
       expect(page).to have_current_path("/")
     end
 
-    it "lets any signed-in user create an archive with every field filled in, not just an admin",
-       pending: "needs Warden+OmniAuth auth, Actions::Archives::New/Create, and their views" do
+    it "lets any signed-in user create an archive with every field filled in, not just an admin" do
       login_as(patron.uid)
       visit "/archives/new"
 
@@ -115,8 +103,7 @@ RSpec.describe "Archives", type: :system do
   end
 
   describe "editing an archive" do
-    it "renders a blank edit page for a signed-in non-admin -- the request isn't blocked, only the form",
-       pending: "needs Warden+OmniAuth auth and Actions::Archives::Edit" do
+    it "renders a blank edit page for a signed-in non-admin -- the request isn't blocked, only the form" do
       login_as(patron.uid)
       visit "/archives/#{archive.id}/edit"
       expect(page).to have_content("Editing Archive")
@@ -124,8 +111,7 @@ RSpec.describe "Archives", type: :system do
       expect(page).not_to have_button("Update Archive")
     end
 
-    it "lets an admin edit an archive",
-       pending: "needs Warden+OmniAuth auth, Actions::Archives::Edit/Update, and their views" do
+    it "lets an admin edit an archive" do
       login_as(admin.uid)
       visit "/archives/#{archive.id}/edit"
       expect(page).to have_content("Editing Archive")

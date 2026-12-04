@@ -8,7 +8,10 @@
   <dd><%= series.provider_institution %></dd>
 
   <dt>Provider Homepage</dt>
-  <dd><%= link_to series.provider_homepage, series.provider_homepage %></dd>
+  <%# Unlike Rails' `link_to`, Hanami's raises ArgumentError on a nil url --
+      provider_homepage is a nullable column, so this guards the same way
+      Rails' nil-tolerant helper did for free. %>
+  <dd><%= link_to(series.provider_homepage, series.provider_homepage) if series.provider_homepage %></dd>
 
   <dt>Section ID</dt>
   <dd><%= series.handle %></dd>
@@ -42,7 +45,7 @@
         <tr>
           <td><%= paper.title %></td>
           <td><%= paper.creationdate %></td>
-          <td class="wordbreak"><%= link_to(paper.papernumber, paper.url) %></td>
+          <td class="wordbreak"><%= paper.url ? link_to(paper.papernumber, paper.url) : paper.papernumber %></td>
           <td><%= paper.jel %></td>
           <td><%= paper.keywords %></td>
           <td><%= paper.suppress %></td>
